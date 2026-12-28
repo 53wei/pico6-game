@@ -16,8 +16,11 @@ namespace SunEscape {
         readonly Text titleProgress,titleFoot,buttonA,buttonB,buttonC,small,aim,clock,hearts,mission,detail,objective,hint,toast,toolbar,miniTitle,actionLine,statHeadline,statMessage,statBottom,reportTag,swipe;
         readonly RectTransform primary,secondary,tertiary,tip,bar,needle,zone,tabTop,tabLow,crown;
         readonly Image danger,heatFill,primaryColor,secondaryColor,tertiaryColor;
+        readonly RectTransform ticket;
+        readonly Text[] meals=new Text[3];
+        readonly Image[] checks=new Image[3];
         readonly Text[] medals=new Text[3];
-        readonly RectTransform[] marks=new RectTransform[6];
+        readonly RectTransform[] marks=new RectTransform[8];
         bool isXR;
         int lastW,lastH;
         float sx;
@@ -95,10 +98,17 @@ namespace SunEscape {
             Block(seal,0,0,285,81,Gold);
             Block(seal,-88,0,2,48,InkBlue);
             Print(seal,"逃", -114,2,23,InkBlue,50);
-            Print(seal,"第 01 课    拒绝自愿",27,3,20,InkBlue,221);
+            Print(seal,"第 02 课    全校加餐",27,3,20,InkBlue,221);
             Block(seal,-32,41,83,19,White,.72f,-6);
 
             game=Panel(anchor,0,0,1440,900);
+            ticket=Panel(game,-486,251,406,58);
+            Block(ticket,0,0,406,58,InkBlue,.88f);
+            for(int i=0;i<3;i++){
+                var slot=Panel(ticket,(i-1)*131,0,124,44);
+                checks[i]=Block(slot,0,0,124,44,Paper);
+                meals[i]=Print(slot,"",0,1,18,InkBlue,124);
+            }
             danger=Block(game,0,0,3500,2200,Orange,0);
             tabTop=Panel(game,-486,355,400,122);
             Block(tabTop,3,-3,407,123,InkBlue,.20f);
@@ -149,9 +159,9 @@ namespace SunEscape {
             reportTag=Print(shade,"",0,138,22,Orange,850);
             statMessage=Print(shade,"",0,45,25,InkBlue,835,TextAnchor.MiddleCenter,150);
             statBottom=Print(shade,"",0,-74,19,Sea,800);
-            for(int j=0;j<6;j++){
-                var z=marks[j]=Panel(shade,(j-2.5f)*110,-134,98,33);
-                Block(z,0,0,98,33,InkBlue);
+            for(int j=0;j<marks.Length;j++){
+                var z=marks[j]=Panel(shade,(j-3.5f)*96,-134,87,33);
+                Block(z,0,0,87,33,InkBlue);
                 Print(z,"0"+(j+1),0,2,19,Paper,98);
             }
             for(int j=0;j<3;j++){
@@ -187,9 +197,9 @@ namespace SunEscape {
         }
         void Visible(RectTransform r,bool on){if(r.gameObject.activeSelf!=on)r.gameObject.SetActive(on);}
         string Medals(){
-            int n=0;for(int i=0;i<6;i++)if((g.records&(1<<i))!=0)n++;
+            int n=0;for(int i=0;i<g.titles.Length;i++)if((g.records&(1<<i))!=0)n++;
             int time=PlayerPrefs.GetInt("sun.best",999);
-            return "结局档案  "+n+" / 6     ·     "+(time==999?"暂无离校纪录":"最快离校  "+time+" 秒");
+            return "结局档案  "+n+" / "+g.titles.Length+"     ·     "+(time==999?"暂无离校纪录":"最快离校  "+time+" 秒");
         }
         public void ShowScreen(){
             bool play=g.phase==Phase.Running;
@@ -204,12 +214,12 @@ namespace SunEscape {
             }else if(!play){
                 bool end=g.phase==Phase.Results;
                 statHeadline.text=end?g.titles[g.finish]:"课 间 暂 停";
-                reportTag.text=end?(g.free?"自由课间   /   演练不计入档案":"结局  0"+(g.finish+1)+"   /   向阳大学离校回执"):g.free?"自由课间   /   不限时，社团章可以保留":"18:00 前离校   /   盖章、广播、跑步任选一条路线";
+                reportTag.text=end?(g.free?"自由课间   /   演练不计入档案":"结局  0"+(g.finish+1)+"   /   向阳大学离校回执"):g.free?"自由课间   /   不限时，社团章可以保留":"18:00 前离校   /   盖章、广播、跑步或送外卖";
                 statMessage.text=end?g.epilogues[g.finish]:
                     (isXR?"左摇杆移动     左握把加速     右摇杆转身\n右扳机互动     右握把出击或投掷\nX 切换路线     Y 使用物品     B 继续":
                     "WASD 移动      Shift 跑      空格跳      Tab 换路线\n左键 / E 互动      右键出击或投掷      Q 使用物品\nM 音效开关       Esc 继续游戏       R 重新开始");
                 statBottom.text=end?("交谈 "+g.meet+" 人   ·   投掷 "+g.throws+" 次   ·   命中 "+g.hits+" 次     /     "+Medals()):Medals();
-                for(int i=0;i<6;i++)marks[i].GetComponentInChildren<Image>().color=Ink((g.records&(1<<i))!=0?Sea:"968B77");
+                for(int i=0;i<marks.Length;i++)marks[i].GetComponentInChildren<Image>().color=Ink((g.records&(1<<i))!=0?Sea:"968B77");
                 for(int j=0;j<3;j++){
                     bool earned=(g.badges&(1<<j))!=0;
                     medals[j].text=earned?"已获章  /  "+honors[j]:"社团  /  "+clubs[j];
@@ -243,6 +253,15 @@ namespace SunEscape {
             bool active=g.mini!=0;
             danger.color=new Color(.95f,.16f,.07f,Mathf.Max(0,g.flash)*.28f);
             mission.text=g.goal;
+            Visible(ticket,g.courses>=0&&g.DeliveryActive&&g.rush<=0);
+            if(ticket.gameObject.activeSelf){
+                for(int j=0;j<3;j++){
+                    bool ready=j<g.courses;
+                    checks[j].color=Ink(ready?Sea:j==g.courses?Gold:Paper);
+                    meals[j].color=Ink(ready?White:InkBlue);
+                    meals[j].text=FoodCourt.Dishes[g.order[j]];
+                }
+            }
             detail.text=g.via;
             int left=Mathf.CeilToInt(g.timeLeft);
             clock.text=g.free?"自由课间":("离晚自习   "+(left/60).ToString("00")+" : "+(left%60).ToString("00"));

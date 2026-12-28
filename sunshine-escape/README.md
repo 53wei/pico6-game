@@ -4,13 +4,13 @@
 
 校园篇试玩版 · 单人第一人称 · 简体中文
 
-![从操场穿过北门](Docs/Campus.png)
+![向阳食堂的包子招牌与三个窗口](Docs/CanteenWide.png)
 
 [头显操作与部署](PICO.md) · [已验证的玩法和设备范围](Verification.md) · [字体授权](Font-License.txt)
 
 ## 开学第一天
 
-现在是 17:55。你想出校晒晒太阳，学校却要求你先证明自己出于自愿。在 18:00 的晚自习开始前拿到申请、想办法放行、穿过北门。校园有 16 名会走动、交谈和追人的角色，地上有 18 件能拿起来的道具。
+现在是 17:55。你想出校晒晒太阳，学校却要求你先证明自己出于自愿。在 18:00 的晚自习开始前拿到申请、想办法放行、穿过北门。校园有 18 名会走动、交谈和追人的角色，地上有 18 件能拿起来的道具。
 
 - Windows 版请完整解压，保留同目录的 DLL、MonoBleedingEdge 和 SunshineEscape_Data，双击 SunshineEscape.exe。
 - PICO 浏览器版请完整解压，在电脑启动 OpenSunshine.exe，按 PICO.md 连接头显。电脑平面试玩也可在服务器启动后访问 http://localhost:8096/ 。
@@ -34,12 +34,29 @@
 | 暂停、取消办理 | Esc 或 P | B |
 | 跳跃、切换音效、暂停页重开 | 空格、M、R | 键鼠专用 |
 
+## 第四条路线 · 给鹅队长送饭
+
+1. 开局在讲台领表，再按三次 **Tab** 或手柄 **X**，切换到食堂。沿走廊向北，找西北角戴厨师帽的大包子。
+2. 到食堂右边的金色取餐铃前，按 **E** 或右扳机接单。餐单随机排列。按左上角从左到右的顺序，对着三个窗口取高数炒饭、满分包子和冰豆浆。黄色格是下一份，绿色格已装好。拿错时保留进度。
+3. 端好餐盘，去北门找鹅队长互动，过闸即可。拿着其他道具时餐盘会暂时隐藏，放下道具就能看见。
+
+![餐盘装满后去北门找鹅队长](Docs/Canteen.png)
+
+<details>
+<summary>隐藏结局提示（含剧透）</summary>
+
+餐齐后再按一次金铃，全校加餐持续 16 秒。鹅队长跑离岗位后，北门闸杆才会抬起。快趁他抢饭时离校。来迟了也别丢掉餐盒，等他回岗还能交餐或再按铃。限时模式才会把结局记入档案。
+
+![同学和鹅队长冲向食堂](Docs/Rush.png)
+
+</details>
+
 ## 另几条路
 
 - 赶时间就去隔壁盖章。盖歪会增加处分，红线回来时再试就好。
 - 找牛来同学借七秒牛劲，按顺序跑过五个金圈，再去北门。
 - 带着申请表，趁鹅队长被打懵的几秒闯过去。学校不会为此发奖学金。
-- 被捉到会扣精神，三次就可能留下写检讨。奶茶能恢复，橡皮能撤销处分，不粘锅能挡五秒。六种结局等你收集。
+- 被捉到会扣精神，三次就可能留下写检讨。奶茶能恢复，橡皮能撤销处分，不粘锅能挡五秒。八种结局等你收集。
 
 ## 课间社团
 
@@ -51,7 +68,7 @@
 
 ## 工程说明
 
-- Assets/Sun/Scripts 下的 SunGame 控制一局游戏和输入，CampusRoute 负责交互与通关条件。Crowd、Playthings、Clubs 分别管理角色、道具和挑战。CampusCast、School、CampusYard、Art、Props 在运行时生成美术资源，Interface 生成界面，Sfx 合成 19 种短音效。
+- Assets/Sun/Scripts 下的 SunGame 控制一局游戏和输入，CampusRoute 负责交互与通关条件。Crowd、Playthings、Clubs 分别管理角色、道具和挑战。FoodCourt 构建食堂，LunchOrder 负责餐单、餐盘和加餐事件。CampusCast、School、CampusYard、Art、Props 在运行时生成美术资源，Interface 生成界面，Sfx 合成 19 种短音效。
 - 菜单 Sunshine → Build Windows 或 Build WebXR 输出到工程同级的 SunBuild 目录。网页需 WebGL Build Support。本地服务器源码位于 [Tools/WebXR](Tools/WebXR/README.md)。可使用 WebXR 试玩包里的启动器，或从源码编译并放到 index.html 旁。
-- 编辑器批处理测试入口为 SunEscape.Editor.SunCourt.Verify，录制入口为 SunEscape.Editor.SunCourt.Film。两者要有图形设备，使用 -batchmode -projectPath 和 -executeMethod，不加 -quit 或 -nographics。测试结束后编辑器自行退出，图像或无声视频输出到工程同级的 SunChecks。
+- 编辑器批处理测试入口为 SunEscape.Editor.SunCourt.Verify，食堂演示录制入口为 SunEscape.Editor.SunCourt.LunchFilm，原版演示保留在 SunEscape.Editor.SunCourt.Film。均需图形设备，使用 -batchmode -projectPath 和 -executeMethod，不加 -quit 或 -nographics。测试结束后编辑器自行退出，图像或无声视频输出到工程同级的 SunChecks。
 - 本作采用原创的低多边形角色造型和校园台词。中文字体为 Noto Sans SC Bold，随附 Font-License.txt。项目没有联网账号、支付或上传功能。

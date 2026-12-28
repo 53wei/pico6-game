@@ -129,7 +129,93 @@ public static class SunCourt{
         a.Pause();Snap("Clubs");a.Pause();
         a.Pause();Call("ToCover");yield return null;
         Check(a.phase==SunGame.Phase.Cover,"menu after replay");
+        var lunches=LunchChecks();while(lunches.MoveNext())yield return lunches.Current;
         Debug.Log("SUN TESTS PASSED");
+    }
+    static void Aim(Vector3 target){
+        Physics.SyncTransforms();
+        var v=target-a.cam.transform.position;
+        Look(Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg,-Mathf.Atan2(v.y,SunGame.Flat(v).magnitude)*Mathf.Rad2Deg);
+        Call("FindFocus");
+    }
+    static void CounterUse(int id){
+        Vector3 at=FoodCourt.Counter(id);
+        Walk(at.x,at.z-2.36f);
+        Aim(at+new Vector3(0,1.34f,-.27f));
+        Check(Get<int>("focusId")==3+id,"physical target "+id);
+        a.Use();Call("TickRoute",.01f);
+    }
+    static Vector3 GuardPosition(){
+        var guard=Get<object>("guard");
+        return (Vector3)guard.GetType().GetProperty("P").GetValue(guard);
+    }
+    static void TakeLunch(){
+        Desk(-16);a.route=3;Call("TickRoute",0f);
+        Check(a.form&&Get<Vector3>("finalPoint")==FoodCourt.Counter(3),"delivery checkpoint");
+        Walk(-9,-16);Walk(-9,18.3f);
+        CounterUse(3);
+        Check(Get<int>("courses")==0,"ticket issued");
+        var dishes=Get<int[]>("order");
+        Check(dishes.Distinct().Count()==3,"ticket permutation");
+        CounterUse(dishes[1]);Check(Get<int>("courses")==0,"wrong dish");
+        for(int j=0;j<3;j++){
+            CounterUse(dishes[j]);
+            Check(Get<int>("courses")==j+1,"meal progress "+j);
+            if(j==0){
+                CounterUse(dishes[j]);Check(Get<int>("courses")==1,"no duplicate food");
+            }
+        }
+    }
+    static void Deliver(){
+        Walk(-9.45f,19.24f);Walk(-3,27.84f);
+        Aim(GuardPosition()+Vector3.up*1.13f);
+        Check(Get<object>("focusActor")==Get<object>("guard"),"guard ray");
+        a.Use();Call("TickRoute",.04f);
+        Check(Get<bool>("served") && Get<bool>("pass") && !Get<Transform>("tray").gameObject.activeSelf,"meal accepted");
+        Walk(-3,33.4f);
+        Check(a.finish==6,"delivery ending");
+    }
+    static System.Collections.IEnumerator LunchChecks(){
+        a.Begin();yield return null;
+        Check(Get<System.Collections.IList>("actors").Count==18,"canteen cast");
+        Call("Canteen",3);Check(Get<int>("courses")==-1,"ticket requires form");
+        TakeLunch();yield return null;
+        Check(Get<Transform>("tray").gameObject.activeSelf,"full tray");
+        Walk(-17.2f,13.46f);Look(-20,-13);yield return null;Snap("Canteen");
+        // A clean in-engine cover still. Leave every gameplay object in its previous state.
+        var ui=UnityEngine.Object.FindObjectOfType<Canvas>();
+        var hand=Get<Transform>("glove").gameObject;
+        var marker=Get<Transform>("targetMarker").gameObject;
+        bool hadUi=ui.enabled,hadHand=hand.activeSelf,hadMarker=marker.activeSelf;
+        try{
+            ui.enabled=false;hand.SetActive(false);marker.SetActive(false);
+            Snap("CanteenWide");
+        }finally{
+            ui.enabled=hadUi;hand.SetActive(hadHand);marker.SetActive(hadMarker);
+        }
+        Deliver();yield return null;Snap("Signed");
+        a.Begin();yield return null;Check(Get<int>("courses")==-1 && Get<float>("rush")==0,"restart clears lunch");
+        TakeLunch();CounterUse(3);
+        Check(Get<float>("rush")>15 && !Get<bool>("pass"),"bell waits for guard");
+        var start=GuardPosition();
+        a.Pause();float seconds=Get<float>("rush");yield return null;yield return null;
+        Check(seconds==Get<float>("rush")&&start==GuardPosition(),"pause stops crowd and rush timer");a.Pause();
+        for(int i=0;i<120&&!Get<bool>("pass");i++)yield return null;
+        Check(Get<bool>("pass") && Vector3.Distance(start,GuardPosition())>2.5f,"gate opens after departure");
+        Walk(-7.4f,16.53f);Look(-66,-4);
+        for(int i=0;i<96;i++)yield return null;
+        Check(GuardPosition().x< -11,"guard reached queue");
+        Snap("Rush");
+        Walk(-3,24);Walk(-3,33.3f);
+        Check(a.finish==7 && (Get<int>("records")&255)==255,"eighth ending recorded");
+        yield return null;Snap("Secret");
+        a.Begin(true);yield return null;TakeLunch();CounterUse(3);
+        for(int i=0;i<120;i++)yield return null;
+        Call("TickRoute",17f);
+        Check(Get<bool>("returning")&&!Get<bool>("pass")&&Get<int>("courses")==3,"missed rush keeps order");
+        for(int i=0;i<200 && Get<bool>("returning");i++)yield return null;
+        Check(!Get<bool>("returning")&&Vector3.Distance(start,GuardPosition())<.6f,"guard returns");
+        Deliver();
     }
     static float GetProp(string n)=>(float)typeof(SunGame).GetProperty(n,BindingFlags.NonPublic|BindingFlags.Instance).GetValue(a);
     // A captured in-engine montage. Cuts move between areas, interactions use the gameplay code.
@@ -145,12 +231,6 @@ public static class SunCourt{
     static void Shot(){
         if(frame<7)return;
         int n=written;
-        if(n==0){
-            var path=Path.Combine(dest,"SunshineEscape.mp4");
-            encoder=new MediaEncoder(path,new VideoTrackAttributes{width=(uint)rt.width,height=(uint)rt.height,
-                frameRate=new MediaRational(30),includeAlpha=false,bitRateMode=VideoBitrateMode.High});
-            pixels=new Texture2D(rt.width,rt.height,TextureFormat.RGBA32,false);
-        }
         float Ease(int start,int end)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,n));
         if(n==71)a.Begin();
         if(n>=72&&n<100){
@@ -179,14 +259,55 @@ public static class SunCourt{
             a.Walk(Vector3.forward,4.66f,1/30f);Look(0,-4f*Ease(626,730));
         }
         if(n==758)Check(a.finish==1,"film exit");
+        Record("SunshineEscape",838,true);
+    }
+    public static void LunchFilm(){Begin("LunchFilm");}
+    // Fixed cuts frame the current ticket. All serving and handoff actions still use the gameplay ray.
+    static void LunchShot(){
+        if(frame<7)return;
+        int n=written;
+        if(n==0)a.Begin();
+        if(n<24)a.Walk(Vector3.left,2.5f,1f/30f);
+        if(n==25){Aim(new Vector3(-21,1.26f,-16));a.Use();Check(a.form,"film application");a.route=3;}
+        if(n==60)a.Warp(V(-17.2f,13.46f),-20);
+        if(n>=60 && n<129)Look(Mathf.Lerp(-26,5,Mathf.SmoothStep(0,1,(n-60)/68f)),-13f);
+        if(n>=129&&n<354){
+            int shot=(n-129)/45,local=(n-129)%45;
+            int id=shot==0||shot==4?3:Get<int[]>("order")[shot-1];
+            Vector3 at=FoodCourt.Counter(id);
+            if(local==0)a.Warp(V(at.x,at.z-2.92f),0);
+            if(local<14)a.Walk(Vector3.forward,1.03f,1f/30f);
+            if(local<12)Look(0,Mathf.Lerp(-10,5,local/12f));
+            if(local==14){
+                Aim(at+new Vector3(0,1.34f,-.27f));a.Use();
+                Check(shot==4?Get<float>("rush")>0:Get<int>("courses")==shot,"film serving "+shot);
+            }
+        }
+        if(n==354)a.Warp(V(-7.4f,16.53f),-48);
+        if(n>=354 && n<504)Look(Mathf.Lerp(-44,-74,Mathf.SmoothStep(0,1,(n-354)/145f)),-4);
+        if(n==504)a.Warp(V(-3,18.15f),0);
+        if(n>=504 && a.phase==SunGame.Phase.Running)a.Walk(Vector3.forward,4.32f,1f/30f);
+        if(n==618)Check(a.finish==7,"film secret exit");
+        Record("SunshineEscape-Canteen",683,false);
+    }
+    static void Record(string title,int frames,bool stills){
+        int n=written;
+        if(n==0){
+            var path=Path.Combine(dest,title+".mp4");
+            encoder=new MediaEncoder(path,new VideoTrackAttributes{width=(uint)rt.width,height=(uint)rt.height,
+                frameRate=new MediaRational(30),includeAlpha=false,bitRateMode=VideoBitrateMode.High});
+            pixels=new Texture2D(rt.width,rt.height,TextureFormat.RGBA32,false);
+        }
         if(a.phase==SunGame.Phase.Running){Call("FindFocus");Call("TickRoute",0f);Call("UpdateUI");}
         Canvas.ForceUpdateCanvases();a.cam.Render();
         var old=RenderTexture.active;RenderTexture.active=rt;
         pixels.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);pixels.Apply();RenderTexture.active=old;
         if(!encoder.AddFrame(pixels))throw new Exception("Cannot record frame "+n);
-        if(new[]{85,176,251,348,463,566,719,788}.Contains(n))
+        if(!stills && new[]{80,151,203,320,361,467,561,635}.Contains(n))
+            File.WriteAllBytes(Path.Combine(dest,"Lunch"+n+".png"),pixels.EncodeToPNG());
+        if(stills && new[]{85,176,251,348,463,566,719,788}.Contains(n))
             File.WriteAllBytes(Path.Combine(dest,"Scene"+n+".png"),pixels.EncodeToPNG());
-        if(++written>=838){
+        if(++written>=frames){
             encoder.Dispose();encoder=null;
             UnityEngine.Object.Destroy(pixels);
             Debug.Log("SUN FILM "+written+" frames");Done();
@@ -215,6 +336,7 @@ public static class SunCourt{
             rt=new RenderTexture(1440,900,24,RenderTextureFormat.ARGB32);rt.antiAliasing=2;a.cam.targetTexture=rt;
         }
         if(mode=="Film"){Shot();return;}
+        if(mode=="LunchFilm"){LunchShot();return;}
         if(mode=="Verify"){
             if(checks==null)checks=Test();if(!checks.MoveNext())Done();return;
         }

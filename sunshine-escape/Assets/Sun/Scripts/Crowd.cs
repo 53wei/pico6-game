@@ -57,6 +57,8 @@ namespace SunEscape {
         Spawn(2,17,15,7,11,"牛二同学");
         Spawn(4,19,-17,23,-17,"篮板师傅");
         Spawn(0,-10,12,-10,-11,"巡课主任");
+        Spawn(3,-16,16.45f,-24,16.45f,"干饭学姐");
+        Spawn(4,-23,14.54f,-14.5f,14.54f,"外卖学长");
     }
     void CrowdVisible(bool on){
         foreach(var a in actors)a.cast.gameObject.SetActive(on);
@@ -72,6 +74,7 @@ namespace SunEscape {
     }
     void Talk(Actor a){
         if(a.stun>0){Say(a.name+"  /  等一下，我的灵魂还在上一帧。");return;}
+        if(a==guard && Packed && rush<=0 && !returning){HandOff();return;}
         if(a.angry>0 && held!=null && held.id!=3){Say(a.name+"  /  先把手里那东西放下！");return;}
         if(a.talks==0)meet++;
         a.idle=3;a.swing=1.4f;
@@ -82,7 +85,12 @@ namespace SunEscape {
             a.angry=0;lives=Mathf.Min(3,lives+1);heat=Mathf.Max(0,heat-2);
             Say(a.name+"  /  好茶！刚才的事我选择性失忆了。");Consume();if(peace)Badge(1);return;
         }
-        if(a.kind==2 && form && !pass){
+        if(a==guard&&form&&!pass){
+            route=DeliveryRoute;Say("鹅队长  /  我订了份工作餐，去食堂按铃接单，送来我就放行。",4);
+        }else if(a.start.z>14 && a.start.x< -12){
+            if(form&&!pass)route=DeliveryRoute;
+            Say(a.kind==3?"干饭学姐  /  满盒再敲一下，看看谁跑得最快。":"外卖学长  /  先领申请，再到食堂右侧的金铃接单。",4);
+        }else if(a.kind==2 && form && !pass){
             route=2;zoom=7;Say("牛来同学  /  牛来了！先借你七秒牛劲，去 01 圈！",3);
         }else if(a.kind==1 && form && !pass){
             route=1;
@@ -117,12 +125,23 @@ namespace SunEscape {
             a.stun-=dt;a.swing-=dt;a.idle-=dt;a.hops=Mathf.Max(0,a.hops-dt*1.42f);a.angry-=dt;
             bool police=a.kind==0||a.kind==5;
             bool pursue=(a.angry>0||police&&heat>1.82f&&dist<13)&&a!=guard;
+            bool lunchRun=rush>0&&(a==guard||!police);
+            bool comingBack=a==guard && returning;
             bool cheering=rumour>0&&!police;
             bool stare=dist<3.05f&&Clear(p,Here);
             Vector3 dest=a.back?a.start:a.patrol;
             float speed=a.kind==2?1.55f:.8f;
             if(a.stun>0){
                 speed=0;a.P=SafeMove(p,a.push*dt);a.push*=Mathf.Exp(-4.7f*dt);
+            }else if(lunchRun || comingBack){
+                var spot=comingBack?a.start:QueueSpot(a);
+                dest=comingBack?(p.x< -9.6f?V(-9.32f,.05f,19.42f):spot):ToFoodCourt(p,spot);
+                speed=a==guard?5.65f:4.25f;
+                if(Flat(p-spot).sqrMagnitude<.29f){
+                    speed=0;
+                    if(comingBack)returning=false;
+                    else {a.swing=.83f;dest=FoodCourt.Counter(a.id%3);}
+                }
             }else if(pursue){
                 dest=Guide(p,Here);speed=a.kind==2?4.85f:police?3.65f:2.75f;
                 if(dist<1.38f&&stare){
@@ -144,11 +163,11 @@ namespace SunEscape {
                 if(f.sqrMagnitude>.0001f)a.cast.transform.rotation=Quaternion.Slerp(a.cast.transform.rotation,Quaternion.LookRotation(f),dt*7.7f);
                 if(speed>0){
                     var avoid=Vector3.zero;
-                    if(cheering||dist<9)foreach(var b in actors){
+                    if(a!=guard && (lunchRun||cheering||dist<9))foreach(var b in actors){
                         if(b==a)continue;var sep=Flat(p-b.P);if(sep.sqrMagnitude<.8f)avoid+=sep.normalized*.83f;
                     }
                     a.P=SafeMove(p,(f.normalized+avoid).normalized*speed*dt);
-                    if(!pursue&&!cheering && (a.P-p).sqrMagnitude<.0000001f){a.back=!a.back;a.idle=1;}
+                    if(!pursue&&!cheering&&!lunchRun&&!comingBack && (a.P-p).sqrMagnitude<.0000001f){a.back=!a.back;a.idle=1;}
                 }
             }
             if(dist<32)a.cast.Pose(Mathf.Min(1,speed),Mathf.Clamp01(a.swing),a.hops,Time.time);
@@ -156,7 +175,7 @@ namespace SunEscape {
             if(a.label.gameObject.activeSelf!=showTag)a.label.gameObject.SetActive(showTag);
             if(showTag){
                 Face(a.label);
-                string tag=a.stun>0?"晕乎乎":pursue?"追  责":a.name;
+                string tag=a.stun>0?"晕乎乎":lunchRun?(a==guard?"先给我盛！":"开饭啦"):comingBack?"回岗中":a==guard&&served?"已签收":pursue?"追  责":a.name;
                 if(a.tag.text!=tag)a.tag.text=tag;
             }
         }

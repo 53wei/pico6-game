@@ -12,6 +12,7 @@ namespace SunEscape
     string goal,via,prompt;
     static readonly string[] labels={"领取《自愿离校申请》","办理离校盖章","接管全校广播"};
     bool over,pass;
+    int gateOutcome;
     int focusId;
     Actor focusActor;
     Item focusThing;
@@ -71,6 +72,11 @@ namespace SunEscape
             float w=Weight(desks[i]+V(.27f,1.26f,0),3.55f,.088f);
             if(w>best){best=w;focusId=i;focusActor=null;focusThing=null;prompt=labels[i];}
         }
+        for(int i=0;i<=Bell;i++){
+            float w=Weight(FoodCourt.Counter(i)+V(0,1.34f,-.27f),3.62f,.105f);
+            if(w>best){best=w;focusId=i+3;focusActor=null;focusThing=null;prompt=CanteenPrompt(i);}
+        }
+        if(focusActor==guard&&Packed&&!returning&&rush<=0&&guard.stun<=0)prompt="把工作餐交给鹅队长";
         if(held!=null&&held.id==1&&Basket(ray,out _))prompt=(VR?"右握把":"右键")+"投篮";
         if(focusId==0&&form)prompt="查看离校须知";
         if(focusId==1&&seal)prompt="复核公章";
@@ -78,6 +84,7 @@ namespace SunEscape
         if(string.IsNullOrEmpty(prompt)&&held!=null)prompt="放下 "+items[held.id];
     }
     public void Use(){
+        if(focusId>=3){Canteen(focusId-3);return;}
         if(focusId>=0){Station(focusId);return;}
         if(focusActor!=null){Talk(focusActor);return;}
         if(focusThing!=null){Pickup(focusThing);return;}
@@ -88,8 +95,8 @@ namespace SunEscape
     }
     public void Station(int i){
         if(i==0){
-            if(form){Say("离校须知  /  盖章、广播、跑步，任选其一。");return;}
-            form=true;audioFx.Play("paper");Say("已签收  /  按 "+(VR?"X":"Tab")+" 可换成广播或跑步路线。",3.4f);return;
+            if(form){Say("离校须知  /  盖章、广播、跑步，或者去食堂接单。");return;}
+            form=true;audioFx.Play("paper");Say("已签收  /  按 "+(VR?"X":"Tab")+" 切换路线，食堂正在招外卖员！",3.4f);return;
         }
         if(!form){Say("请先到自习教室领取申请。自愿也要填表。");return;}
         if(i==1 && seal){Say("已经盖过了。再来一遍就算返校。");return;}
@@ -139,29 +146,40 @@ namespace SunEscape
                 Face(u);
             }
         }
+        TickLunch(delta);
         over=guard!=null&&guard.stun>0 && form;
-        pass=seal||radio||running||over;
+        pass=seal||radio||running||over||served||Unattended;
         if(!form){goal="到蓝色讲台领取申请";finalPoint=desks[0];via="自习教室";}
+        else if(rush>0){
+            goal=Unattended?"趁门卫离岗，冲北门":"门卫正在赶往食堂";
+            via="全校加餐   /   剩 "+Mathf.CeilToInt(rush)+" 秒";
+            finalPoint=exit;
+        }
         else if(pass){goal="穿过北门，奔向阳光";finalPoint=exit;via=over&&!seal&&!radio&&!running?"门卫发懵中  快跑":"北门已放行";}
+        else if(DeliveryActive)LunchGuide();
         else {
             goal=route==0?"去教务处盖章":route==1?"去广播室放下课铃":"跑过地标  "+rings+" / 5";
             finalPoint=route==2?race[rings]:desks[route+1];via=routeNames[route];
         }
-        nextPoint=Guide(Here,finalPoint);
+        bool collecting=DeliveryActive&&!pass&&!Packed;
+        nextPoint=collecting?ToFoodCourt(Here,finalPoint):Guide(Here,finalPoint);
+        if((finalPoint==exit || DeliveryActive&&Packed) && Here.x< -12f && Here.z>12f)
+            nextPoint=V(-9.4f,.05f,19.4f);
         bool detour=nextPoint!=finalPoint;
-        if(detour) via=Here.x < -11.7f?"先从敞开的门出去":finalPoint.x < -12?"走廊  /  进入对应教室":"到操场主路";
+        if(detour && rush<=0) via=Here.z>12?"经食堂前广场":Here.x < -11.7f?"先从敞开的门出去":finalPoint.x < -12?"走廊  /  进入对应教室":"到操场主路";
         Vector3 v=Flat(nextPoint-Here);
         bearing=Vector3.SignedAngle(Flat(head.forward),v,Vector3.up);
         if(targetMarker.gameObject.activeSelf!=(mini==0))targetMarker.gameObject.SetActive(mini==0);
         targetMarker.position=nextPoint+Vector3.up*((detour?1.24f:finalPoint==exit?2.5f:2.05f)+.12f*Mathf.Sin(Time.time*3.25f));
         Face(targetMarker);
         bool allow=pass||(form && !barrier.enabled && Here.z>31.05f);
+        if(pass)gateOutcome=served?6:Unattended?7:radio?1:running?2:seal?0:3;
         if(allow && barrier.enabled)audioFx.Play("gate",.65f);
         barrier.enabled=!allow;
         gateOpen=Mathf.MoveTowards(gateOpen,allow?1:0,delta*2.7f);
         gateBar.localRotation=Quaternion.Euler(0,0,gateOpen*84);
         if(Here.z>32.3f && Mathf.Abs(Here.x+3)<4.45f){
-            if(form && (allow||pass)) Finish(radio?1:running?2:seal?0:3);
+            if(form && (allow||pass)) Finish(gateOutcome);
             else Warp(V(-3,.06f,28),0);
         }
     }

@@ -25,15 +25,17 @@ namespace SunEscape
     Sfx audioFx;
     readonly Vector3[] desks={V(-21,.035f,-16),V(-21,.035f,-5),V(-21,.035f,6)};
     readonly Vector3[] race={V(3.4f,.05f,-3),V(13.6f,.05f,-13.1f),V(24.2f,.05f,-2),V(20.6f,.05f,11.6f),V(4.4f,.05f,8.8f)};
-    readonly string[] routeNames={"教务处  /  盖章离校","广播室  /  提前放学","操场  /  阳光跑"};
-    public readonly string[] titles={"合法早退","全员被自愿放学","逃跑也算阳光跑","校门口的传说","留校先进个人","自愿参加晚自习"};
+    readonly string[] routeNames={"教务处  /  盖章离校","广播室  /  提前放学","操场  /  阳光跑","食堂  /  外卖离校"};
+    public readonly string[] titles={"合法早退","全员被自愿放学","逃跑也算阳光跑","校门口的传说","留校先进个人","自愿参加晚自习","外卖员免签","全校加餐"};
     readonly string[] epilogues={
         "你用整整一张纸，证明了自己有资格出去晒太阳。\n明天请带上这份证明的复印件。",
         "一声下课铃，三千人准时消失。\n学校决定表彰你大幅降低了晚自习用电量。",
         "系统把你逃跑的轨迹，认定为本学期最佳运动纪录。\n你被选为下届阳光跑领队。",
         "大鹅在检讨里写道，学生身手矫健，建议直接毕业。\n你被录进了下一版校园安全宣传片。",
         "你的检讨写得太好，被印成了优秀范文。\n下周一，请你在全校面前再读一遍。",
-        "傍晚六点，太阳准时下班。\n你准时坐进教室，继续学习如何拥抱自然。"};
+        "傍晚六点，太阳准时下班。\n你准时坐进教室，继续学习如何拥抱自然。",
+        "鹅队长签收了晚饭，顺手签了你的离校单。\n教务处把今天算成了校外实习。",
+        "食堂说免费续饭，全校第一个到的是门卫。\n次日校规新增一条，门卫请自带饭盒。"};
     Vector3 Here=>player.transform.position;
     Vector3 exit=V(-3,.1f,31.4f);
     float dt=>Mathf.Min(.05f,Time.deltaTime);
@@ -63,7 +65,7 @@ namespace SunEscape
         audioFx=new Sfx(head.gameObject);
         records=PlayerPrefs.GetInt("sun.ends",0);muted=PlayerPrefs.GetInt("sun.mute",0)>0;audioFx.Mute(muted);
         var map=Group(transform,"向阳大学",Vector3.zero);
-        CampusYard.Build(map);School.Build(map);
+        CampusYard.Build(map);School.Build(map);FoodCourt.Build(map);
         for(int i=0;i<3;i++){
             var desk=Props.Station(i,map);desk.position=desks[i];
             Solid(desk,V(0,.51f,0),V(.9f,1.02f,1.42f));
@@ -71,7 +73,7 @@ namespace SunEscape
         Art.Batch(map);
         BuildRoute();
         BuildActors();
-        BuildItems();
+        BuildItems();BuildLunch();
         BuildInterface();
         Cover();
         Debug.Log("SUN READY   "+actors.Count+" NPC  "+things.Count+" props");
@@ -99,7 +101,7 @@ namespace SunEscape
         free=explore;form=seal=radio=running=false;
         lives=3;timeLeft=300;heat=damageWait=flash=fireTimer=slowTimer=shieldTimer=rumour=attackClock=zoom=0;
         route=0;mini=success=throws=meet=rings=hits=0;finish=-1;stride=stepClock=0;
-        held=null;gateOpen=0;ResetItems();ResetCrowd();
+        held=null;gateOpen=0;ResetItems();ResetCrowd();ResetLunch();
         hero.gameObject.SetActive(false);CrowdVisible(true);Physics.SyncTransforms();
         Warp(V(-16.9f,.08f,-16),-90);cam.fieldOfView=68;
         phase=Phase.Running;Lock(true);ui.ShowScreen();audioFx.Play("start");
@@ -125,6 +127,7 @@ namespace SunEscape
         muted=!muted;audioFx.Mute(muted);audioFx.Play("click");
         PlayerPrefs.SetInt("sun.mute",muted?1:0);PlayerPrefs.Save();
     }
+    static bool Escaped(int outcome)=>outcome<4 || outcome==6 || outcome==7;
     void Finish(int outcome){
         if(phase!=Phase.Running)return;
         phase=Phase.Results;finish=outcome;mini=0;Lock(false);
@@ -132,10 +135,10 @@ namespace SunEscape
             records|=1<<finish;
             if(!Application.isBatchMode)PlayerPrefs.SetInt("sun.ends",records);
             int seconds=Mathf.CeilToInt(300-timeLeft);
-            if(!Application.isBatchMode && finish<4 && seconds<PlayerPrefs.GetInt("sun.best",999))PlayerPrefs.SetInt("sun.best",seconds);
+            if(!Application.isBatchMode && Escaped(finish) && seconds<PlayerPrefs.GetInt("sun.best",999))PlayerPrefs.SetInt("sun.best",seconds);
             PlayerPrefs.Save();
         }
-        audioFx.Play(outcome<4?"win":"loss");ui.ShowScreen();
+        audioFx.Play(Escaped(outcome)?"win":"loss");ui.ShowScreen();
     }
     void Say(string s,float seconds=2.5f){message=s;toastTime=seconds;}
     bool Key(KeyCode key)=>Input.GetKeyDown(key);
@@ -175,7 +178,7 @@ namespace SunEscape
         if(timeLeft<=0 && !free){Finish(5);return;}
         attackClock-=dt;flash-=dt;damageWait-=dt;toastTime-=dt;slowTimer-=dt;shieldTimer-=dt;rumour-=dt;fireTimer-=dt;zoom-=dt;
         heat=Mathf.Max(0,heat-dt*(fireTimer>0?.01f:.12f));
-        if(next && form && mini==0){route=(route+1)%3;Say("路线  /  "+routeNames[route],1.5f);audioFx.Play("click");}
+        if(next && form && mini==0){route=(route+1)%routeNames.Length;Say("路线  /  "+routeNames[route],1.5f);audioFx.Play("click");}
         if(mini==0){
             Move();
             FindFocus();
