@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>向着阳光的盛大逃亡 · 向阳大学</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#183747">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;overflow:hidden;background:#163744;color:#163744;font:500 16px "Microsoft YaHei",system-ui,sans-serif}
+    canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+    #cover{position:fixed;inset:0;background:linear-gradient(176deg,#b3e3e9,#fff4cf 70%,#fbdd9d);display:grid;place-items:center;overflow:hidden}
+    #cover[hidden], [hidden]{display:none!important}
+    .panel{max-width:min(88vw,760px);width:100%;position:relative;z-index:1}
+    .eyebrow{display:flex;justify-content:space-between;align-items:center;letter-spacing:.2em;font-size:clamp(10px,1.4vw,14px);font-weight:bold}
+    .sun{position:absolute;top:43%;left:67%;width:min(50vw,54vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#ffd060;box-shadow:0 0 0 18px #ffefab6b}
+    h1{font-size:clamp(32px,7vw,82px);font-weight:900;letter-spacing:.015em;line-height:1.16;margin:.44em 0 .55em}
+    h1 em{display:inline-block;font-style:normal;color:#d24c36;transform:skew(-9deg)}
+    .track{height:7px;overflow:hidden;background:#17374735;border-radius:9px}
+    #line{height:100%;width:0;background:#183747;transition:width 120ms}
+    .foot{display:flex;gap:1em;justify-content:space-between;font-size:14px;margin-top:16px;line-height:1.55}
+    #message{overflow-wrap:anywhere}
+    #xr-button{position:fixed;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));padding:14px 24px;border-radius:40px;background:#ffd463;color:#142e3b;font:800 17px "Microsoft YaHei",system-ui,sans-serif;letter-spacing:1px;cursor:pointer;border:2px solid #1a3545;box-shadow:0 3px 0 #1a3545}
+    #xr-button:hover{background:#ffe9a1}
+    #xr-button:active{transform:translateY(2px)}
+    #xr-notice{position:fixed;max-width:80%;bottom:96px;right:24px;background:#163744ef;color:white;border-radius:8px;padding:14px 20px}
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" width="1280" height="720" tabindex="0" aria-label="向阳大学游戏画面"></canvas>
+  <section id="cover">
+    <div class="sun"></div>
+    <div class="panel">
+      <div class="eyebrow"><span>向阳大学</span><span>XIANGYANG UNIVERSITY</span></div>
+      <h1>向着<em>阳光</em>的<br>盛大逃亡</h1>
+      <div class="track"><div id="line"></div></div>
+      <div class="foot"><span id="message">正在核对离校申请…</span><span id="percent">0%</span></div>
+    </div>
+  </section>
+  <button type="button" id="xr-button" hidden>进入 VR</button>
+  <span id="xr-notice" role="alert" hidden></span>
+  <script src="sunxr.js"></script>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    const screenCanvas = document.querySelector("#unity-canvas");
+    const progress = document.querySelector("#line");
+    const message = document.querySelector("#message");
+    const percent = document.querySelector("#percent");
+    const config = {
+      dataUrl: "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+      codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if MEMORY_FILENAME
+      memoryUrl: "Build/{{{ MEMORY_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+      symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      devicePixelRatio: 1
+    };
+    function fail(error) {
+      message.textContent = "加载失败，请通过本地服务器或 HTTPS 打开。" + String(error);
+      percent.hidden = true;
+    }
+    if (typeof createUnityInstance !== "function") fail("未找到启动文件。");
+    else createUnityInstance(screenCanvas, config, value => {
+      progress.style.width = percent.textContent = Math.round(value*100) + "%";
+      message.textContent = value > .84 ? "正在确认本次逃亡符合校规…" : value > .4 ? "正在召集各位值日生…" : "正在核对离校申请…";
+    }).then(() => {
+      document.querySelector("#cover").hidden = true;
+      screenCanvas.focus();
+    }).catch(fail);
+  </script>
+</body>
+</html>

@@ -1,0 +1,274 @@
+using UnityEngine;
+using UnityEngine.UI;
+using static SunEscape.Art;
+
+namespace SunEscape {
+ public partial class SunGame {
+    Display ui;
+    void BuildInterface(){ui=new Display(this);}
+    void UpdateUI()=>ui.Playing();
+
+    class Display {
+        const string InkBlue="143951",Gold="FFCA36",Paper="FFF6DA",Orange="ED4B2E",Sea="0A827A",White="FFFFFF";
+        readonly SunGame g;
+        readonly Canvas canvas;
+        readonly RectTransform anchor,card,game,guide,dialog,window,strip,shade;
+        readonly Text titleProgress,titleFoot,buttonA,buttonB,buttonC,small,aim,clock,hearts,mission,detail,objective,hint,toast,toolbar,miniTitle,actionLine,statHeadline,statMessage,statBottom,reportTag,swipe;
+        readonly RectTransform primary,secondary,tertiary,tip,bar,needle,zone,tabTop,tabLow,crown;
+        readonly Image danger,heatFill,primaryColor,secondaryColor,tertiaryColor;
+        readonly Text[] medals=new Text[3];
+        readonly RectTransform[] marks=new RectTransform[6];
+        bool isXR;
+        int lastW,lastH;
+        float sx;
+        Sprite circle;
+        static RectTransform Panel(Transform p,float x,float y,float w,float h,float angle=0,string name="Layout"){
+            var a=new GameObject(name,typeof(RectTransform));a.layer=5;
+            var t=a.GetComponent<RectTransform>();t.SetParent(p,false);
+            t.anchorMin=t.anchorMax=new Vector2(.5f,.5f);
+            t.sizeDelta=new Vector2(w,h);t.anchoredPosition=new Vector2(x,y);
+            t.localRotation=Quaternion.Euler(0,0,angle);return t;
+        }
+        Image Block(Transform p,float x,float y,float w,float h,string hex,float alpha=1,float angle=0,bool round=false){
+            var t=Panel(p,x,y,w,h,angle,"Ink");
+            var i=t.gameObject.AddComponent<Image>();i.raycastTarget=false;
+            Color c=Ink(hex);c.a=alpha;i.color=c;if(round)i.sprite=circle;return i;
+        }
+        Text Print(Transform p,string words,float x,float y,int size,string color,int width=700,TextAnchor align=TextAnchor.MiddleCenter,int height=0,bool heavy=false){
+            var t=Panel(p,x,y,width,height==0?size*1.9f:height,0,"Type");
+            var a=t.gameObject.AddComponent<Text>();
+            a.font=Art.Font;a.fontSize=size;a.raycastTarget=false;a.alignment=align;
+            a.horizontalOverflow=HorizontalWrapMode.Overflow;a.verticalOverflow=VerticalWrapMode.Overflow;
+            a.color=Ink(color);a.text=words;a.lineSpacing=.91f;
+            if(heavy){var ol=t.gameObject.AddComponent<Outline>();ol.effectColor=a.color;ol.effectDistance=new Vector2(.9f,-.9f);}
+            return a;
+        }
+        void Sun(Transform parent,float x,float y,float radius,string color){
+            var sun=Panel(parent,x,y,1,1);
+            for(int j=0;j<12;j++){
+                float a=j*Mathf.PI/6f;
+                Block(sun,radius*.83f*Mathf.Cos(a),radius*.83f*Mathf.Sin(a),radius*.32f,radius*.115f,color,1,j*30);
+            }
+            Block(sun,0,0,radius*1.2f,radius*1.2f,color,1,0,true);
+        }
+        public Display(SunGame owner){
+            g=owner;
+            var o=new GameObject("校园手册",typeof(RectTransform),typeof(Canvas));o.layer=5;
+            canvas=o.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=g.cam;canvas.planeDistance=.05f;
+            canvas.sortingOrder=60;
+            anchor=Panel(canvas.transform,0,0,1440,900);
+            var d=new Texture2D(128,128,TextureFormat.RGBA32,false);
+            var pix=new Color[128*128];
+            for(int y=0;y<128;y++)for(int x=0;x<128;x++)pix[y*128+x]=new Color(1,1,1,Mathf.Clamp01(63.5f-Vector2.Distance(new Vector2(x,y),new Vector2(63.5f,63.5f))));
+            d.SetPixels(pix);d.Apply();circle=Sprite.Create(d,new Rect(0,0,128,128),Vector2.one*.5f);
+            card=Panel(anchor,0,0,1440,900);
+            Block(card,-950,0,1652,2600,Gold,1,-7);
+            Block(card,-965,0,1646,2600,InkBlue,1,-7);
+            Block(card,-976,0,1650,2600,Paper,1,-7);
+            Block(card,-633,0,2,2000,"D8906C",.4f);
+            for(int i=0;i<16;i++)Block(card,-676,403-54*i,15,15,InkBlue,.23f,0,true);
+            var cover=Panel(card,-376,0,520,800);
+            Sun(cover,-187,340,32,Orange);
+            Print(cover,"向 阳 大 学",-71,354,24,InkBlue,170);
+            Print(cover,"XIANGYANG   UNIVERSITY",-65,326,12,InkBlue,200);
+            Block(cover,123,337,134,36,InkBlue,1,0);
+            Print(cover,"学 生 手 册",123,339,16,Paper,150);
+            Block(cover,-10,292,424,3,InkBlue);
+            crown=Panel(cover,-9,127,480,280,5);
+            Block(crown,12,-80,415,21,Gold,1,-2);
+            Print(crown,"向着阳光的",0,64,77,InkBlue,460,TextAnchor.MiddleCenter,132,true);
+            Print(crown,"盛大逃亡",3,-40,101,"FFBF39",480,TextAnchor.MiddleCenter,170);
+            Print(crown,"盛大逃亡",0,-38,101,Orange,480,TextAnchor.MiddleCenter,170,true);
+            Print(cover,"“ 自 由 活 动 ，必 须 参 加 。 ”",-7,-22,24,InkBlue,540);
+            primary=Panel(cover,-18,-133,394,76);
+            Block(primary,5,-6,394,76,InkBlue);
+            primaryColor=Block(primary,0,0,394,76,Orange);
+            buttonA=Print(primary,"开始逃亡",0,3,31,White,365);
+            secondary=Panel(cover,-18,-229,394,64);
+            Block(secondary,0,0,394,64,InkBlue);
+            secondaryColor=Block(secondary,0,0,388,58,Paper);
+            buttonB=Print(secondary,"自由课间",0,2,25,InkBlue,370);
+            titleProgress=Print(cover,"",-18,-303,18,Sea,470);
+            titleFoot=Print(cover,"",-18,-357,17,InkBlue,550);
+            var seal=Panel(card,485,-309,282,82,6);
+            Block(seal,4,-6,285,81,InkBlue,.8f);
+            Block(seal,0,0,285,81,Gold);
+            Block(seal,-88,0,2,48,InkBlue);
+            Print(seal,"逃", -114,2,23,InkBlue,50);
+            Print(seal,"第 01 课    拒绝自愿",27,3,20,InkBlue,221);
+            Block(seal,-32,41,83,19,White,.72f,-6);
+
+            game=Panel(anchor,0,0,1440,900);
+            danger=Block(game,0,0,3500,2200,Orange,0);
+            tabTop=Panel(game,-486,355,400,122);
+            Block(tabTop,3,-3,407,123,InkBlue,.20f);
+            Block(tabTop,0,0,406,122,InkBlue,.94f);
+            Block(tabTop,-199,0,8,122,Gold);
+            mission=Print(tabTop,"",7,21,26,White,364,TextAnchor.MiddleLeft);
+            detail=Print(tabTop,"",7,-23,19,Gold,364,TextAnchor.MiddleLeft);
+            tabLow=Panel(game,536,354,286,120);
+            Block(tabLow,0,0,296,122,InkBlue,.93f);
+            clock=Print(tabLow,"",0,26,27,White,258);
+            hearts=Print(tabLow,"",0,-16,19,Paper,258);
+            Block(tabLow,0,-43,250,7,"537287");
+            heatFill=Block(tabLow,-125,-43,250,7,Orange);
+            heatFill.rectTransform.pivot=new Vector2(0,.5f);
+            guide=Panel(game,0,358,245,70);
+            Block(guide,0,0,222,56,Paper,.96f);
+            tip=Panel(guide,-80,0,40,40);
+            Block(tip,-6,2,7,21,Orange,1,-35);Block(tip,6,2,7,21,Orange,1,35);
+            objective=Print(guide,"",23,2,20,InkBlue,167);
+            aim=Print(game,"+",0,1,31,White,70);var sh=aim.gameObject.AddComponent<Shadow>();sh.effectColor=Ink(InkBlue);sh.effectDistance=new Vector2(1,-1);
+            dialog=Panel(game,0,-147,432,52);
+            Block(dialog,0,0,432,52,Gold,.98f);
+            hint=Print(dialog,"",0,3,22,InkBlue,420);
+            strip=Panel(game,0,-290,820,60);
+            Block(strip,0,0,822,58,InkBlue,.95f);Block(strip,-407,0,8,58,Gold);
+            toast=Print(strip,"",0,1,22,Paper,800);
+            toolbar=Print(game,"",0,-398,19,White,1250);
+            var barBg=Block(game,0,-399,1120,52,InkBlue,.88f);
+            barBg.transform.SetSiblingIndex(toolbar.transform.GetSiblingIndex());
+            swipe=Print(game,"",0,-352,19,Gold,1020);swipe.gameObject.AddComponent<Shadow>().effectColor=Ink(InkBlue);
+
+            window=Panel(game,0,18,780,257);
+            Block(window,8,-8,780,257,InkBlue,.5f);Block(window,0,0,780,257,Paper);
+            Block(window,0,93,780,71,InkBlue);
+            miniTitle=Print(window,"",0,94,27,Gold);
+            bar=Panel(window,0,-1,624,42);
+            Block(bar,0,0,624,42,"DFC597");
+            zone=Block(bar,0,0,200,42,Sea).rectTransform;
+            needle=Block(bar,0,0,12,64,Orange).rectTransform;
+            actionLine=Print(window,"",0,-72,22,InkBlue);
+            shade=Panel(anchor,0,0,1440,900);
+            Block(shade,0,0,4000,2400,"081F31",.71f);
+            Block(shade,11,-13,885,620,InkBlue);
+            Block(shade,0,0,885,620,Paper);
+            Block(shade,0,245,885,130,InkBlue);
+            Sun(shade,-363,245,37,Gold);
+            statHeadline=Print(shade,"",16,251,44,White,730,TextAnchor.MiddleCenter,110,true);
+            reportTag=Print(shade,"",0,138,22,Orange,850);
+            statMessage=Print(shade,"",0,45,25,InkBlue,835,TextAnchor.MiddleCenter,150);
+            statBottom=Print(shade,"",0,-74,19,Sea,800);
+            for(int j=0;j<6;j++){
+                var z=marks[j]=Panel(shade,(j-2.5f)*110,-134,98,33);
+                Block(z,0,0,98,33,InkBlue);
+                Print(z,"0"+(j+1),0,2,19,Paper,98);
+            }
+            for(int j=0;j<3;j++){
+                var tile=Panel(shade,(j-1)*267,-176,256,38);
+                Block(tile,0,0,255,38,InkBlue,.08f);
+                medals[j]=Print(tile,"",0,2,17,Sea,250);
+            }
+            tertiary=Panel(shade,0,-247,667,74);
+            tertiaryColor=Block(tertiary,-170,0,319,72,Orange);
+            Block(tertiary,170,0,319,72,InkBlue);
+            buttonC=Print(tertiary,"",-170,2,25,White,319);
+            small=Print(tertiary,"",170,2,25,Paper,319);
+            XR(false);
+        }
+        public void XR(bool on){
+            if(isXR!=on){
+                isXR=on;
+                if(on){
+                    canvas.renderMode=RenderMode.WorldSpace;canvas.transform.SetParent(g.head,false);
+                    ((RectTransform)canvas.transform).sizeDelta=new Vector2(1440,900);
+                    canvas.transform.localPosition=Vector3.forward*.96f;canvas.transform.localRotation=Quaternion.identity;
+                    canvas.transform.localScale=Vector3.one*.00105f;
+                }else{
+                    canvas.transform.SetParent(null,false);canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=g.cam;canvas.planeDistance=.05f;
+                }
+                lastW=0;ShowScreen();
+            }
+            if(lastW!=g.cam.pixelWidth||lastH!=g.cam.pixelHeight){
+                lastW=g.cam.pixelWidth;lastH=g.cam.pixelHeight;
+                sx=on?1f:Mathf.Min(lastW/1440f,lastH/900f);
+                anchor.localScale=Vector3.one*sx;
+            }
+        }
+        void Visible(RectTransform r,bool on){if(r.gameObject.activeSelf!=on)r.gameObject.SetActive(on);}
+        string Medals(){
+            int n=0;for(int i=0;i<6;i++)if((g.records&(1<<i))!=0)n++;
+            int time=PlayerPrefs.GetInt("sun.best",999);
+            return "结局档案  "+n+" / 6     ·     "+(time==999?"暂无离校纪录":"最快离校  "+time+" 秒");
+        }
+        public void ShowScreen(){
+            bool play=g.phase==Phase.Running;
+            bool cover=g.phase==Phase.Cover;
+            Visible(card,cover);Visible(game,play);Visible(shade,!play&&!cover);
+            string a=isXR?"A":"回车",b=isXR?"X":"Tab";
+            if(cover){
+                buttonA.text="开始逃亡    [ "+a+" ]";
+                buttonB.text="自由课间    [ "+b+" ]";
+                titleProgress.text=Medals();
+                titleFoot.text=isXR?"A 确认      X 自由模式      B 暂停":"WASD 移动     E 互动     鼠标右键 出击";
+            }else if(!play){
+                bool end=g.phase==Phase.Results;
+                statHeadline.text=end?g.titles[g.finish]:"课 间 暂 停";
+                reportTag.text=end?(g.free?"自由课间   /   演练不计入档案":"结局  0"+(g.finish+1)+"   /   向阳大学离校回执"):g.free?"自由课间   /   不限时，社团章可以保留":"18:00 前离校   /   盖章、广播、跑步任选一条路线";
+                statMessage.text=end?g.epilogues[g.finish]:
+                    (isXR?"左摇杆移动     左握把加速     右摇杆转身\n右扳机互动     右握把出击或投掷\nX 切换路线     Y 使用物品     B 继续":
+                    "WASD 移动      Shift 跑      空格跳      Tab 换路线\n左键 / E 互动      右键出击或投掷      Q 使用物品\nM 音效开关       Esc 继续游戏       R 重新开始");
+                statBottom.text=end?("交谈 "+g.meet+" 人   ·   投掷 "+g.throws+" 次   ·   命中 "+g.hits+" 次     /     "+Medals()):Medals();
+                for(int i=0;i<6;i++)marks[i].GetComponentInChildren<Image>().color=Ink((g.records&(1<<i))!=0?Sea:"968B77");
+                for(int j=0;j<3;j++){
+                    bool earned=(g.badges&(1<<j))!=0;
+                    medals[j].text=earned?"已获章  /  "+honors[j]:"社团  /  "+clubs[j];
+                    medals[j].color=Ink(earned?Sea:InkBlue);
+                }
+                buttonC.text=(end?"再来一局":"继续逃亡")+"   [ "+a+" ]";
+                small.text="返回首页   [ "+b+" ]";
+            }
+        }
+        bool Inside(RectTransform t)=>!isXR && RectTransformUtility.RectangleContainsScreenPoint(t,Input.mousePosition,g.cam);
+        public void Menu(bool use,bool next,bool pause,bool alt){
+            bool tap=Input.GetMouseButtonDown(0)&&!isXR;
+            if(g.phase==Phase.Cover){
+                primaryColor.color=Ink(Inside(primary)?"D03F27":Orange);
+                secondaryColor.color=Ink(Inside(secondary)?"FFDA63":Paper);
+                crown.localRotation=Quaternion.Euler(0,0,4.5f+Mathf.Sin(Time.time*1.6f)*.55f);
+                if(use||tap&&Inside(primary))g.Begin();
+                else if(next||tap&&Inside(secondary))g.Begin(true);
+                else if(!isXR&&Input.GetKeyDown(KeyCode.Escape))Application.Quit();
+                return;
+            }
+            bool paused=g.phase==Phase.Pause;
+            tertiaryColor.color=Ink(Inside(tertiaryColor.rectTransform)?"C43B26":Orange);
+            if(next||tap&&Inside(small.rectTransform)||(!paused&&pause)){g.ToCover();return;}
+            if(paused && Input.GetKeyDown(KeyCode.R)){g.Pause();g.Begin(g.free);return;}
+            if(use||tap&&Inside(tertiaryColor.rectTransform)||paused&&pause){
+                if(paused)g.Pause();else g.Begin(g.free);
+            }
+        }
+        public void Playing(){
+            bool active=g.mini!=0;
+            danger.color=new Color(.95f,.16f,.07f,Mathf.Max(0,g.flash)*.28f);
+            mission.text=g.goal;
+            detail.text=g.via;
+            int left=Mathf.CeilToInt(g.timeLeft);
+            clock.text=g.free?"自由课间":("离晚自习   "+(left/60).ToString("00")+" : "+(left%60).ToString("00"));
+            clock.color=Ink(left<45&&!g.free?"FFA85F":White);
+            hearts.text="精神  "+g.lives+" / 3      处分  "+Mathf.CeilToInt(g.heat)+" / 5";
+            heatFill.rectTransform.localScale=new Vector3(g.heat/5,1,1);
+            tip.localRotation=Quaternion.Euler(0,0,-g.bearing);
+            float dist=g.Dist(g.nextPoint);
+            objective.text=(Mathf.Abs(g.bearing)>132?"回头":Mathf.Abs(g.bearing)<24?"直行":g.bearing>0?"向右":"向左")+"   "+Mathf.CeilToInt(dist)+" m";
+            Visible(dialog,!active&&!string.IsNullOrEmpty(g.prompt));
+            hint.text=g.held!=null&&g.held.id==1&&g.Basket(g.RayNow,out _)?(isXR?"右握把":"右键")+"   /   瞄准篮筐投篮":(isXR?"扳机":"E")+"   /   "+g.prompt;
+            Visible(strip,g.toastTime>0);toast.text=g.message;
+            aim.enabled=!isXR&&!active;
+            aim.color=Ink(!string.IsNullOrEmpty(g.prompt)?Gold:White);
+            Visible(window,active);
+            if(active){
+                miniTitle.text=g.mini==1?"教务处   /   请把章盖在指定位置":"广播室   /   调到放学频道     "+g.success+" / 2";
+                actionLine.text="红线进入绿色区域时按 "+(isXR?"扳机":"E 或左键")+"      "+(isXR?"B":"Esc")+" 取消";
+                zone.sizeDelta=new Vector2(1248*g.Range,42);
+                zone.anchoredPosition=new Vector2((g.Sweet-.5f)*624,0);
+                needle.anchoredPosition=new Vector2((g.Needle-.5f)*624,0);
+            }
+            toolbar.text=g.held==null?(isXR?"扳机 互动     右握把 出击     左握把 加速     X 换路线     B 暂停":"WASD 移动      Shift 跑      E 互动      右键 出击      Tab 换路线      Esc 暂停"):
+                items[g.held.id]+"     /     "+(isXR?"扳机 放下     右握把 投掷     Y ":"E 放下     右键 投掷     Q ")+tricks[g.held.id];
+            swipe.text=g.shieldTimer>0?"不粘锅护盾生效":g.zoom>0?"加速中":g.damageWait>0?"记过保护中":g.heat>1.82f?"巡逻队正在查找闹事同学":"";
+        }
+    }
+ }
+}

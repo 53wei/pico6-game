@@ -1,0 +1,8 @@
+# Preserve existing serializations and line endings.
+* -text
+*.png binary
+*.glb binary
+*.otf binary
+*.gif binary
+*.jpg binary
+*.dll binary
