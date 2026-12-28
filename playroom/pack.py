@@ -45,7 +45,7 @@ def main():
     game(args.island, dest / "isle", "TinyAlpineIsle-WebXR")
     game(args.campus, dest / "campus", "WebXR")
     shutil.copyfile(REPO / "tiny-alpine-isle/Docs/Journey.png", dest / "isle.png")
-    shutil.copyfile(REPO / "sunshine-escape/Docs/CanteenWide.png", dest / "campus.png")
+    shutil.copyfile(REPO / "sunshine-escape/Docs/DormCover.png", dest / "campus.png")
     shutil.copyfile(REPO / "tiny-alpine-isle/Font-License.txt", dest / "Font-License.txt")
     for name in ("index.html", "README.md"):
         shutil.copyfile(HERE / name, dest / name)

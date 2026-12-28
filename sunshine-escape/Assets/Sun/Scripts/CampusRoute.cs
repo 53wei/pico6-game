@@ -49,6 +49,7 @@ namespace SunEscape
     }
     void FindFocus(){
         prompt="";focusId=-1;focusThing=null;focusActor=null;
+        if(Night){NightFocus();return;}
         Ray ray=RayNow;float best=.70f;
         float Weight(Vector3 p,float limit,float bonus){
             var v=p-ray.origin;float d=v.magnitude;
@@ -84,6 +85,7 @@ namespace SunEscape
         if(string.IsNullOrEmpty(prompt)&&held!=null)prompt="放下 "+items[held.id];
     }
     public void Use(){
+        if(Night){NightUse();return;}
         if(focusId>=3){Canteen(focusId-3);return;}
         if(focusId>=0){Station(focusId);return;}
         if(focusActor!=null){Talk(focusActor);return;}
@@ -120,6 +122,8 @@ namespace SunEscape
     }
     int Room(float z)=>z< -10?0:z<0?1:2;
     Vector3 Guide(Vector3 p,Vector3 end){
+        int dorm=DormRoom(p);
+        if(dorm>=0)return V(DormHall.Center(dorm),.1f,DormHall.Walkway);
         if(p.x < -11.7f && p.z>=-22 && p.z<=12){
             int k=Room(p.z);
             if(end.x< -12 && end.z>=-22 && end.z<=12&& Room(end.z)==k)return end;

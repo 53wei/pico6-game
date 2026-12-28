@@ -13,14 +13,14 @@ namespace SunEscape {
         readonly SunGame g;
         readonly Canvas canvas;
         readonly RectTransform anchor,card,game,guide,dialog,window,strip,shade;
-        readonly Text titleProgress,titleFoot,buttonA,buttonB,buttonC,small,aim,clock,hearts,mission,detail,objective,hint,toast,toolbar,miniTitle,actionLine,statHeadline,statMessage,statBottom,reportTag,swipe;
-        readonly RectTransform primary,secondary,tertiary,tip,bar,needle,zone,tabTop,tabLow,crown;
-        readonly Image danger,heatFill,primaryColor,secondaryColor,tertiaryColor;
+        readonly Text titleProgress,titleFoot,buttonNight,buttonA,buttonB,buttonC,small,aim,clock,hearts,mission,detail,objective,hint,toast,toolbar,miniTitle,actionLine,statHeadline,statMessage,statBottom,reportTag,swipe;
+        readonly RectTransform primary,secondary,nightButton,tertiary,tip,bar,needle,zone,tabTop,tabLow,crown;
+        readonly Image danger,heatFill,nightColor,primaryColor,secondaryColor,tertiaryColor;
         readonly RectTransform ticket;
         readonly Text[] meals=new Text[3];
         readonly Image[] checks=new Image[3];
         readonly Text[] medals=new Text[3];
-        readonly RectTransform[] marks=new RectTransform[8];
+        readonly RectTransform[] marks;
         bool isXR;
         int lastW,lastH;
         float sx;
@@ -55,7 +55,7 @@ namespace SunEscape {
             Block(sun,0,0,radius*1.2f,radius*1.2f,color,1,0,true);
         }
         public Display(SunGame owner){
-            g=owner;
+            g=owner;marks=new RectTransform[g.titles.Length];
             var o=new GameObject("校园手册",typeof(RectTransform),typeof(Canvas));o.layer=5;
             canvas=o.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=g.cam;canvas.planeDistance=.05f;
             canvas.sortingOrder=60;
@@ -83,22 +83,25 @@ namespace SunEscape {
             Print(crown,"盛大逃亡",3,-40,101,"FFBF39",480,TextAnchor.MiddleCenter,170);
             Print(crown,"盛大逃亡",0,-38,101,Orange,480,TextAnchor.MiddleCenter,170,true);
             Print(cover,"“ 自 由 活 动 ，必 须 参 加 。 ”",-7,-22,24,InkBlue,540);
-            primary=Panel(cover,-18,-133,394,76);
-            Block(primary,5,-6,394,76,InkBlue);
-            primaryColor=Block(primary,0,0,394,76,Orange);
+            primary=Panel(cover,-18,-101,394,64);
+            Block(primary,5,-5,394,64,InkBlue);
+            primaryColor=Block(primary,0,0,394,64,Orange);
             buttonA=Print(primary,"开始逃亡",0,3,31,White,365);
-            secondary=Panel(cover,-18,-229,394,64);
-            Block(secondary,0,0,394,64,InkBlue);
-            secondaryColor=Block(secondary,0,0,388,58,Paper);
+            secondary=Panel(cover,-18,-182,394,58);
+            Block(secondary,0,0,394,58,InkBlue);
+            secondaryColor=Block(secondary,0,0,388,52,Paper);
             buttonB=Print(secondary,"自由课间",0,2,25,InkBlue,370);
-            titleProgress=Print(cover,"",-18,-303,18,Sea,470);
+            nightButton=Panel(cover,-18,-255,394,58);
+            nightColor=Block(nightButton,0,0,394,58,"25335A");
+            buttonNight=Print(nightButton,"",0,2,25,Gold,370);
+            titleProgress=Print(cover,"",-18,-319,18,Sea,470);
             titleFoot=Print(cover,"",-18,-357,17,InkBlue,550);
             var seal=Panel(card,485,-309,282,82,6);
             Block(seal,4,-6,285,81,InkBlue,.8f);
             Block(seal,0,0,285,81,Gold);
             Block(seal,-88,0,2,48,InkBlue);
             Print(seal,"逃", -114,2,23,InkBlue,50);
-            Print(seal,"第 02 课    全校加餐",27,3,20,InkBlue,221);
+            Print(seal,"第 03 课    熄灯查寝",27,3,20,InkBlue,221);
             Block(seal,-32,41,83,19,White,.72f,-6);
 
             game=Panel(anchor,0,0,1440,900);
@@ -160,9 +163,9 @@ namespace SunEscape {
             statMessage=Print(shade,"",0,45,25,InkBlue,835,TextAnchor.MiddleCenter,150);
             statBottom=Print(shade,"",0,-74,19,Sea,800);
             for(int j=0;j<marks.Length;j++){
-                var z=marks[j]=Panel(shade,(j-3.5f)*96,-134,87,33);
-                Block(z,0,0,87,33,InkBlue);
-                Print(z,"0"+(j+1),0,2,19,Paper,98);
+                var z=marks[j]=Panel(shade,(j-(marks.Length-1)*.5f)*72,-134,66,33);
+                Block(z,0,0,66,33,InkBlue);
+                Print(z,(j+1).ToString("00"),0,2,19,Paper,98);
             }
             for(int j=0;j<3;j++){
                 var tile=Panel(shade,(j-1)*267,-176,256,38);
@@ -199,7 +202,7 @@ namespace SunEscape {
         string Medals(){
             int n=0;for(int i=0;i<g.titles.Length;i++)if((g.records&(1<<i))!=0)n++;
             int time=PlayerPrefs.GetInt("sun.best",999);
-            return "结局档案  "+n+" / "+g.titles.Length+"     ·     "+(time==999?"暂无离校纪录":"最快离校  "+time+" 秒");
+            return "结局档案  "+n+" / "+g.titles.Length+"     ·     "+(time==999?"暂无离校纪录":"白天最快  "+time+" 秒");
         }
         public void ShowScreen(){
             bool play=g.phase==Phase.Running;
@@ -209,16 +212,18 @@ namespace SunEscape {
             if(cover){
                 buttonA.text="开始逃亡    [ "+a+" ]";
                 buttonB.text="自由课间    [ "+b+" ]";
+                buttonNight.text="熄灯查寝    [ "+(isXR?"Y":"N")+" ]";
                 titleProgress.text=Medals();
                 titleFoot.text=isXR?"A 确认      X 自由模式      B 暂停":"WASD 移动     E 互动     鼠标右键 出击";
             }else if(!play){
                 bool end=g.phase==Phase.Results;
                 statHeadline.text=end?g.titles[g.finish]:"课 间 暂 停";
-                reportTag.text=end?(g.free?"自由课间   /   演练不计入档案":"结局  0"+(g.finish+1)+"   /   向阳大学离校回执"):g.free?"自由课间   /   不限时，社团章可以保留":"18:00 前离校   /   盖章、广播、跑步或送外卖";
-                statMessage.text=end?g.epilogues[g.finish]:
+                reportTag.text=end?(g.free?"自由课间   /   演练不计入档案":"结局  "+(g.finish+1).ToString("00")+"   /   向阳大学离校回执"):g.Night?"熄灯查寝   /   关灯时更难被发现，躲到墙后可以消除警戒":g.free?"自由课间   /   不限时，社团章可以保留":"18:00 前离校   /   盖章、广播、跑步或送外卖";
+                statMessage.text=end?g.epilogues[g.finish]:g.Night?
+                    (isXR?"扳机互动    Y 开关手电    右握把遥控闹钟\n左握把加速    右摇杆转身    B 继续":"E 互动    Q 开关手电    F 遥控闹钟    Shift 加速\n躲开猫宿管，去 102 借把手，再从 101 翻窗。\nEsc 继续    R 重新开始    M 音效开关"):
                     (isXR?"左摇杆移动     左握把加速     右摇杆转身\n右扳机互动     右握把出击或投掷\nX 切换路线     Y 使用物品     B 继续":
                     "WASD 移动      Shift 跑      空格跳      Tab 换路线\n左键 / E 互动      右键出击或投掷      Q 使用物品\nM 音效开关       Esc 继续游戏       R 重新开始");
-                statBottom.text=end?("交谈 "+g.meet+" 人   ·   投掷 "+g.throws+" 次   ·   命中 "+g.hits+" 次     /     "+Medals()):Medals();
+                statBottom.text=g.Night?("被抓 "+(3-g.lives)+" 次   ·   "+(g.answered?"第七人已答到":g.readList?"已读点名册":"未读点名册")+"     /     "+Medals()):end?("交谈 "+g.meet+" 人   ·   投掷 "+g.throws+" 次   ·   命中 "+g.hits+" 次     /     "+Medals()):Medals();
                 for(int i=0;i<marks.Length;i++)marks[i].GetComponentInChildren<Image>().color=Ink((g.records&(1<<i))!=0?Sea:"968B77");
                 for(int j=0;j<3;j++){
                     bool earned=(g.badges&(1<<j))!=0;
@@ -230,23 +235,25 @@ namespace SunEscape {
             }
         }
         bool Inside(RectTransform t)=>!isXR && RectTransformUtility.RectangleContainsScreenPoint(t,Input.mousePosition,g.cam);
-        public void Menu(bool use,bool next,bool pause,bool alt){
+        public void Menu(bool use,bool next,bool pause,bool nightKey){
             bool tap=Input.GetMouseButtonDown(0)&&!isXR;
             if(g.phase==Phase.Cover){
                 primaryColor.color=Ink(Inside(primary)?"D03F27":Orange);
                 secondaryColor.color=Ink(Inside(secondary)?"FFDA63":Paper);
+                nightColor.color=Ink(Inside(nightButton)?"41588A":"25335A");
                 crown.localRotation=Quaternion.Euler(0,0,4.5f+Mathf.Sin(Time.time*1.6f)*.55f);
                 if(use||tap&&Inside(primary))g.Begin();
                 else if(next||tap&&Inside(secondary))g.Begin(true);
+                else if(nightKey||tap&&Inside(nightButton))g.BeginNight();
                 else if(!isXR&&Input.GetKeyDown(KeyCode.Escape))Application.Quit();
                 return;
             }
             bool paused=g.phase==Phase.Pause;
             tertiaryColor.color=Ink(Inside(tertiaryColor.rectTransform)?"C43B26":Orange);
             if(next||tap&&Inside(small.rectTransform)||(!paused&&pause)){g.ToCover();return;}
-            if(paused && Input.GetKeyDown(KeyCode.R)){g.Pause();g.Begin(g.free);return;}
+            if(paused && Input.GetKeyDown(KeyCode.R)){g.Pause();g.RestartRound();return;}
             if(use||tap&&Inside(tertiaryColor.rectTransform)||paused&&pause){
-                if(paused)g.Pause();else g.Begin(g.free);
+                if(paused)g.Pause();else g.RestartRound();
             }
         }
         public void Playing(){
@@ -264,13 +271,14 @@ namespace SunEscape {
             }
             detail.text=g.via;
             int left=Mathf.CeilToInt(g.timeLeft);
-            clock.text=g.free?"自由课间":("离晚自习   "+(left/60).ToString("00")+" : "+(left%60).ToString("00"));
+            clock.text=g.free?"自由课间":((g.Night?"查寝倒计时  ":"离晚自习   ")+(left/60).ToString("00")+" : "+(left%60).ToString("00"));
             clock.color=Ink(left<45&&!g.free?"FFA85F":White);
-            hearts.text="精神  "+g.lives+" / 3      处分  "+Mathf.CeilToInt(g.heat)+" / 5";
+            hearts.text=g.Night?("机会  "+g.lives+" / 3      警戒  "+Mathf.RoundToInt(g.heat*20)+"%"):"精神  "+g.lives+" / 3      处分  "+Mathf.CeilToInt(g.heat)+" / 5";
             heatFill.rectTransform.localScale=new Vector3(g.heat/5,1,1);
             tip.localRotation=Quaternion.Euler(0,0,-g.bearing);
             float dist=g.Dist(g.nextPoint);
             objective.text=(Mathf.Abs(g.bearing)>132?"回头":Mathf.Abs(g.bearing)<24?"直行":g.bearing>0?"向右":"向左")+"   "+Mathf.CeilToInt(dist)+" m";
+            dialog.anchoredPosition=new Vector2(0,g.Night?-207:-147);
             Visible(dialog,!active&&!string.IsNullOrEmpty(g.prompt));
             hint.text=g.held!=null&&g.held.id==1&&g.Basket(g.RayNow,out _)?(isXR?"右握把":"右键")+"   /   瞄准篮筐投篮":(isXR?"扳机":"E")+"   /   "+g.prompt;
             Visible(strip,g.toastTime>0);toast.text=g.message;
@@ -283,6 +291,14 @@ namespace SunEscape {
                 zone.sizeDelta=new Vector2(1248*g.Range,42);
                 zone.anchoredPosition=new Vector2((g.Sweet-.5f)*624,0);
                 needle.anchoredPosition=new Vector2((g.Needle-.5f)*624,0);
+            }
+            if(g.Night){
+                string alarm=!g.tucked?"待命":g.alarmCooldown>0?Mathf.CeilToInt(g.alarmCooldown)+" 秒后可用":"可用";
+                toolbar.text=(isXR?"扳机 互动     Y 手电":"E 互动     Q 手电")+(g.torch.enabled?" 开":" 关")
+                    +(isXR?"     右握把 闹钟":"     F 闹钟")+" "+alarm+(isXR?"     左握把 跑     B 暂停":"     Shift 跑     Esc 暂停");
+                if(g.outside)toolbar.text=isXR?"左摇杆 移动     左握把 跑     Y 手电     B 暂停":"WASD 移动     Shift 跑     Q 手电     Esc 暂停";
+                swipe.text=g.seen?"宿管看见你了！快躲到墙后":g.damageWait>0?"暂时安全":g.distraction>0?"103 的闹钟响了":g.heat>0?"正在消除警戒":"";
+                return;
             }
             toolbar.text=g.held==null?(isXR?"扳机 互动     右握把 出击     左握把 加速     X 换路线     B 暂停":"WASD 移动      Shift 跑      E 互动      右键 出击      Tab 换路线      Esc 暂停"):
                 items[g.held.id]+"     /     "+(isXR?"扳机 放下     右握把 投掷     Y ":"E 放下     右键 投掷     Q ")+tricks[g.held.id];

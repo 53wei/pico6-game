@@ -29,7 +29,7 @@ public static class SunCourt{
             if(delta.magnitude<.105f)return;
             p.rotation=Quaternion.LookRotation(delta);
             a.Walk(delta.normalized,4f,.04f);
-            Physics.SyncTransforms();Call("TickRoute",.04f);
+            Physics.SyncTransforms();Call(a.Night?"NightGuide":"TickRoute",.04f);
             if(a.phase==SunGame.Phase.Results)return;
         }
         throw new Exception("SUN path blocked "+p.position+" to "+target);
@@ -130,8 +130,94 @@ public static class SunCourt{
         a.Pause();Call("ToCover");yield return null;
         Check(a.phase==SunGame.Phase.Cover,"menu after replay");
         var lunches=LunchChecks();while(lunches.MoveNext())yield return lunches.Current;
+        var night=NightChecks();while(night.MoveNext())yield return night.Current;
         Debug.Log("SUN TESTS PASSED");
     }
+    static void NightAction(float x,float y,float z,string action){
+        Aim(new Vector3(x,y,z));
+        Check(Get<object>("looking").ToString()==action,"night target "+action);
+        a.Use();Call("NightGuide",.04f);
+    }
+    static void ChangeRoom(float from,float to){
+        Walk(from,18.62f);Walk(to,18.62f);Walk(to,21.65f);
+    }
+    static System.Collections.IEnumerator NightChecks(){
+        a.Begin();var ambient=RenderSettings.ambientLight;
+        a.BeginNight();yield return null;
+        Check(a.Night && a.lives==3 && Get<BoxCollider>("barrier").enabled && a.cam.clearFlags==CameraClearFlags.SolidColor,"night start");
+        a.Pause();var t=a.timeLeft;var watch=Get<Transform>("watch");var p=watch.position;
+        yield return null;yield return null;
+        Check(t==a.timeLeft && watch.position==p,"night pause");a.Pause();
+        a.Warp(V(5.24f,23),-90);NightAction(3.46f,1.43f,23,"Vault");
+        Check(!Get<bool>("outside"),"no vault without handle");
+        a.Warp(V(14.5f,21.6f),0);NightAction(14.57f,1.28f,23.77f,"Borrow");
+        Check(!Get<bool>("borrowed"),"no handle before decoy");
+        a.Warp(V(10.25f,22.98f),90);Aim(new Vector3(14.57f,1.28f,23.77f));
+        Check(Get<object>("looking").ToString()=="None","no borrowing through wall");
+        a.Warp(V(7,21.7f),180);
+        watch.SetPositionAndRotation(V(7,18.62f),Quaternion.identity);Physics.SyncTransforms();
+        Check(VisibleToWarden(),"inspection sees open doorway");
+        a.Warp(V(9.06f,21.03f),180);Physics.SyncTransforms();
+        Check(!VisibleToWarden(),"inspection blocked by wall");
+        a.BeginNight();Call("TickNight",false,false,true);
+        Check(!Get<Light>("torch").enabled,"flashlight toggle");
+        a.Warp(V(13.3f,18.62f),-90);Physics.SyncTransforms();
+        Check(!VisibleToWarden(),"lights out shortens range");
+        Call("TickNight",false,false,true);
+        Check(VisibleToWarden(),"light reveals runner");
+        a.Warp(V(13.5f,18.62f),-90);
+        for(int i=0;i<34;i++)Call("Patrol",.05f);
+        Check(a.lives==2 && a.player.transform.position.z>21 && a.heat==0,"caught and returned");
+        a.lives=1;typeof(SunGame).GetField("damageWait",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(a,0f);
+        a.Warp(V(14.5f,21.62f),180);
+        for(int i=0;i<100 && a.phase==SunGame.Phase.Running;i++)Call("Patrol",.05f);
+        Check(a.finish==10,"caught final life");
+        Call("RestartRound");Check(a.Night && a.lives==3 && !Get<bool>("tucked"),"night retry");
+        a.timeLeft=.001f;yield return null;yield return null;Check(a.finish==10,"curfew");
+        for(int story=0;story<2;story++){
+            a.BeginNight();yield return null;
+            if(story==0)Snap("NightStart");
+            NightAction(24.11f,1.13f,23.86f,"Dummy");Call("RingAlarm");
+            Check(Get<bool>("tucked")&&Get<int>("destination")==2&&Get<float>("distraction")>0,"alarm diversion");
+            Call("Patrol",.05f);float until=Get<float>("alarmCooldown");
+            Call("RingAlarm");Check(until==Get<float>("alarmCooldown"),"alarm cooldown");
+            ChangeRoom(22,14.5f);yield return null;
+            if(story==0){Look(0,10);Call("FindFocus");Snap("Borrow");}
+            NightAction(14.57f,1.28f,23.77f,"Borrow");Check(Get<bool>("borrowed"),"handle");
+            ChangeRoom(14.5f,7);Walk(7,23);
+            if(story!=0){
+                NightAction(7.15f,1.06f,25.12f,"Read");Check(Get<Transform>("ghost").gameObject.activeSelf,"seventh appears");
+                ChangeRoom(7,22);Look(3,6);yield return null;Snap("Seventh");
+                NightAction(22.25f,1.35f,24.31f,"Answer");Check(Get<bool>("answered"),"seventh answered");
+                ChangeRoom(22,7);Walk(7,23);
+            }
+            Walk(5.43f,23);Look(-90,4);yield return null;
+            if(story==0)Snap("Window");
+            NightAction(3.46f,1.43f,23,"Vault");
+            Check(Get<bool>("outside")&&!Get<BoxCollider>("barrier").enabled && a.player.transform.position.x<3.25f,"vault landed west");
+            FinishWalk(8+story);yield return null;
+            if(story==1)Snap("SeventhEnd");
+        }
+        Check((Get<int>("records")&2047)==2047,"all eleven endings");
+        a.BeginNight();a.Warp(V(7.9f,10.2f),25);Look(25,-12);yield return null;Snap("NightWide");
+        a.Warp(V(10.75f,14.5f),0);Look(0,-7);yield return null;
+        var canvas=UnityEngine.Object.FindObjectOfType<Canvas>();
+        var friend=Get<CampusCast>("roomie");var ghost=Get<Transform>("ghost");
+        canvas.enabled=false;Get<Transform>("glove").gameObject.SetActive(false);
+        Get<Transform>("targetMarker").gameObject.SetActive(false);Get<Light>("torch").enabled=false;
+        watch.SetPositionAndRotation(V(9.48f,17.37f),Quaternion.Euler(0,157,0));
+        friend.transform.position=V(12.23f,17.66f);
+        ghost.gameObject.SetActive(true);Call("NightView");
+        ghost.position=new Vector3(10.9f,1.89f,17.39f);Call("Face",ghost);Snap("DormCover");
+        canvas.enabled=true;friend.transform.position=V(14.57f,23.77f);a.BeginNight();
+        a.Warp(V(13.85f,18.64f),-90);Look(-90,3);yield return null;Snap("Patrol");
+        a.Pause();Call("ToCover");yield return null;
+        Check(!a.Night && !Get<Transform>("nightRoot").gameObject.activeSelf && a.cam.clearFlags==CameraClearFlags.Skybox && RenderSettings.ambientLight==ambient,"day lighting restored");
+        a.Begin(true);yield return null;
+        Check(Get<BoxCollider>("barrier").enabled && a.phase==SunGame.Phase.Running && !a.Night,"day gate and sandbox restored");
+        a.Warp(V(7.9f,10.2f),25);Look(25,-12);yield return null;Snap("DormDay");
+    }
+    static bool VisibleToWarden()=>(bool)typeof(SunGame).GetMethod("CanSeePlayer",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(a,null);
     static void Aim(Vector3 target){
         Physics.SyncTransforms();
         var v=target-a.cam.transform.position;
@@ -261,6 +347,36 @@ public static class SunCourt{
         if(n==758)Check(a.finish==1,"film exit");
         Record("SunshineEscape",838,true);
     }
+    public static void NightFilm(){Begin("NightFilm");}
+    static void NightShot(){
+        if(frame<7)return;
+        int n=written;
+        float Ease(int lo,int hi)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(lo,hi,n));
+        if(n==0){a.BeginNight();a.Warp(V(7.9f,10.2f),25);}
+        if(n<74)Look(15+20*Ease(0,73),-12);
+        if(n==74)a.Warp(V(22,21.62f),43);
+        if(n>=74&&n<152)Look(43,8+9*Ease(89,146));
+        if(n==104)NightAction(24.11f,1.13f,23.86f,"Dummy");
+        if(n==152){a.Warp(V(22,18.51f),-90);Call("RingAlarm");}
+        if(n>=152&&n<185)Look(-90,6);
+        if(n==185)a.Warp(V(14.5f,21.56f),0);
+        if(n>=185&&n<259)Look(0,8);
+        if(n==216)NightAction(14.57f,1.28f,23.77f,"Borrow");
+        if(n==259)a.Warp(V(7.17f,23.14f),0);
+        if(n>=259&&n<328)Look(0,3+18*Ease(259,291));
+        if(n==296)NightAction(7.15f,1.06f,25.12f,"Read");
+        if(n==328)a.Warp(V(22,21.36f),4);
+        if(n>=328&&n<435)Look(4,6);
+        if(n==396)NightAction(22.25f,1.35f,24.31f,"Answer");
+        if(n==435){a.Warp(V(5.56f,23),-90);Look(-90,5);}
+        if(n==473)NightAction(3.46f,1.43f,23,"Vault");
+        if(n>=475 && a.phase==SunGame.Phase.Running){
+            a.Walk(new Vector3(-.45f,0,1).normalized,4.16f,1f/30f);
+            Look(-25+17*Ease(494,540),-3);
+        }
+        if(n==570)Check(a.finish==9,"night film verified");
+        Record("SunshineEscape-Night",635,false);
+    }
     public static void LunchFilm(){Begin("LunchFilm");}
     // Fixed cuts frame the current ticket. All serving and handoff actions still use the gameplay ray.
     static void LunchShot(){
@@ -298,12 +414,14 @@ public static class SunCourt{
                 frameRate=new MediaRational(30),includeAlpha=false,bitRateMode=VideoBitrateMode.High});
             pixels=new Texture2D(rt.width,rt.height,TextureFormat.RGBA32,false);
         }
-        if(a.phase==SunGame.Phase.Running){Call("FindFocus");Call("TickRoute",0f);Call("UpdateUI");}
+        if(a.phase==SunGame.Phase.Running){Call("FindFocus");Call(a.Night?"NightGuide":"TickRoute",0f);Call("UpdateUI");}
         Canvas.ForceUpdateCanvases();a.cam.Render();
         var old=RenderTexture.active;RenderTexture.active=rt;
         pixels.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);pixels.Apply();RenderTexture.active=old;
         if(!encoder.AddFrame(pixels))throw new Exception("Cannot record frame "+n);
-        if(!stills && new[]{80,151,203,320,361,467,561,635}.Contains(n))
+        if(a.Night && new[]{40,124,166,206,282,370,455,535,604}.Contains(n))
+            File.WriteAllBytes(Path.Combine(dest,"Night"+n+".png"),pixels.EncodeToPNG());
+        if(!a.Night && !stills && new[]{80,151,203,320,361,467,561,635}.Contains(n))
             File.WriteAllBytes(Path.Combine(dest,"Lunch"+n+".png"),pixels.EncodeToPNG());
         if(stills && new[]{85,176,251,348,463,566,719,788}.Contains(n))
             File.WriteAllBytes(Path.Combine(dest,"Scene"+n+".png"),pixels.EncodeToPNG());
@@ -336,6 +454,7 @@ public static class SunCourt{
             rt=new RenderTexture(1440,900,24,RenderTextureFormat.ARGB32);rt.antiAliasing=2;a.cam.targetTexture=rt;
         }
         if(mode=="Film"){Shot();return;}
+        if(mode=="NightFilm"){NightShot();return;}
         if(mode=="LunchFilm"){LunchShot();return;}
         if(mode=="Verify"){
             if(checks==null)checks=Test();if(!checks.MoveNext())Done();return;

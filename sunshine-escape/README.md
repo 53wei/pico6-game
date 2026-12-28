@@ -4,9 +4,23 @@
 
 校园篇试玩版 · 单人第一人称 · 简体中文
 
-![向阳食堂的包子招牌与三个窗口](Docs/CanteenWide.png)
+![猫宿管、橘学委和第七位同学的游戏内合影](Docs/DormCover.png)
 
 [头显操作与部署](PICO.md) · [已验证的玩法和设备范围](Verification.md) · [字体授权](Font-License.txt)
+
+## 熄灯查寝
+
+六人寝的点名册上有七个人。橘学委叮嘱你，借完把手就走，千万别翻那本册子。
+
+在首页点 **熄灯查寝**，或按键盘 **N**、左手柄 **Y**。四分钟内从北门离校。
+
+1. **103**　对准右边下铺按 **E** 或右扳机，用枕头充当替身。
+2. **102**　走出门，沿走廊去隔壁找橘学委借把手。猫宿管会随机停下查寝。警戒条升高就躲到墙后。关手电可以缩短被发现的距离。闹钟能把宿管引回 103，等他经过再跑。
+3. **101**　进门后向左，靠近西窗互动即可翻到窗外。沿着箭头跑过北门。还有时间的话，先看看书桌上的点名册。
+
+![熄灯后的走廊和巡逻中的猫宿管](Docs/Patrol.png)
+
+前两次被抓会送回 103，已办完的事不用重做。第三次被抓或超时会结算。夜间有三个结局，和白天八个结局一起存进档案。旧档案的编号保持不变，白天最快纪录单独计算。
 
 ## 开学第一天
 
@@ -20,7 +34,7 @@
 
 按回车进入限时模式。向前走两步，瞄准蓝色讲台按 E 领表。看左上角目标和顶部方向提示，房间的门在讲台对面。出教室后往左走，隔壁是教务处，再往前是广播室。领取后可用 Tab 切换路线。切到广播路线，进广播室对着话筒互动，红线进入绿区时按两次互动键，每次对准各自的绿区。放学铃一响，同学们会向北门集合。跟着他们穿过闸杆就能结算。
 
-首页按 Tab 开启自由课间。没有倒计时，精神耗完会恢复。自由课间也能解锁社团章，结局和离校纪录仅在限时模式保存。Windows 和浏览器的存档分别保存在本地。
+首页按 Tab 开启自由课间。没有倒计时，精神耗完会恢复。自由课间也能解锁社团章，白天和夜间限时挑战都会保存结局。Windows 和浏览器的存档分别保存在本地。
 
 | 动作 | 键鼠 | VR 手柄 |
 | --- | --- | --- |
@@ -31,6 +45,9 @@
 | 出击、投掷 | 右键或 F | 右握把 |
 | 发动物品效果 | Q | Y |
 | 切换路线、首页自由课间、暂停页回首页 | Tab | X |
+| 首页进入熄灯查寝 | N | 左手柄 Y |
+| 夜间开关手电 | Q | 左手柄 Y |
+| 夜间遥控闹钟 | F 或鼠标右键 | 右握把 |
 | 暂停、取消办理 | Esc 或 P | B |
 | 跳跃、切换音效、暂停页重开 | 空格、M、R | 键鼠专用 |
 
@@ -56,7 +73,7 @@
 - 赶时间就去隔壁盖章。盖歪会增加处分，红线回来时再试就好。
 - 找牛来同学借七秒牛劲，按顺序跑过五个金圈，再去北门。
 - 带着申请表，趁鹅队长被打懵的几秒闯过去。学校不会为此发奖学金。
-- 被捉到会扣精神，三次就可能留下写检讨。奶茶能恢复，橡皮能撤销处分，不粘锅能挡五秒。八种结局等你收集。
+- 被捉到会扣精神，三次就可能留下写检讨。奶茶能恢复，橡皮能撤销处分，不粘锅能挡五秒。白天可收集八种结局。
 
 ## 课间社团
 
@@ -68,7 +85,7 @@
 
 ## 工程说明
 
-- Assets/Sun/Scripts 下的 SunGame 控制一局游戏和输入，CampusRoute 负责交互与通关条件。Crowd、Playthings、Clubs 分别管理角色、道具和挑战。FoodCourt 构建食堂，LunchOrder 负责餐单、餐盘和加餐事件。CampusCast、School、CampusYard、Art、Props 在运行时生成美术资源，Interface 生成界面，Sfx 合成 19 种短音效。
+- Assets/Sun/Scripts 下的 SunGame 控制一局游戏和输入，CampusRoute 负责交互与通关条件。Crowd、Playthings、Clubs 分别管理角色、道具和挑战。DormHall 生成公寓，NightShift 负责查寝、闹钟和夜间结局。FoodCourt 构建食堂，LunchOrder 负责餐单、餐盘和加餐事件。CampusCast、School、CampusYard、Art、Props 在运行时生成美术资源，Interface 生成界面，Sfx 合成 19 种短音效。
 - 菜单 Sunshine → Build Windows 或 Build WebXR 输出到工程同级的 SunBuild 目录。网页需 WebGL Build Support。本地服务器源码位于 [Tools/WebXR](Tools/WebXR/README.md)。可使用 WebXR 试玩包里的启动器，或从源码编译并放到 index.html 旁。
-- 编辑器批处理测试入口为 SunEscape.Editor.SunCourt.Verify，食堂演示录制入口为 SunEscape.Editor.SunCourt.LunchFilm，原版演示保留在 SunEscape.Editor.SunCourt.Film。均需图形设备，使用 -batchmode -projectPath 和 -executeMethod，不加 -quit 或 -nographics。测试结束后编辑器自行退出，图像或无声视频输出到工程同级的 SunChecks。
+- 编辑器批处理测试入口为 SunEscape.Editor.SunCourt.Verify，夜间演示录制入口为 SunEscape.Editor.SunCourt.NightFilm，食堂演示录制入口为 SunEscape.Editor.SunCourt.LunchFilm，原版演示保留在 SunEscape.Editor.SunCourt.Film。均需图形设备，使用 -batchmode -projectPath 和 -executeMethod，不加 -quit 或 -nographics。测试结束后编辑器自行退出，图像或无声视频输出到工程同级的 SunChecks。
 - 本作采用原创的低多边形角色造型和校园台词。中文字体为 Noto Sans SC Bold，随附 Font-License.txt。项目没有联网账号、支付或上传功能。
