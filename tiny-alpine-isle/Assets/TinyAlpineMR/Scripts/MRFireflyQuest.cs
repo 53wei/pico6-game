@@ -19,6 +19,56 @@ namespace TinyAlpineMR
         bool waitForDry;
         public float Charge { get; private set; }
         public bool WaitingForTap => Charge >= 1f;
+        public enum Journey { Idle, Meet, PassLight, Home, Arrival }
+        public Journey Step { get; private set; }
+        public bool Guiding => Step == Journey.Meet || Step == Journey.PassLight || Step == Journey.Home;
+        public bool CanInvite => router.FirefliesUnlocked && router.unlockableLanternObject.activeSelf &&
+            router.timeController.IsNightOrDusk && !router.cloudController.IsRaining &&
+            !router.workFocusSafeLock && !WaitingForTap && router.villagerAgent != null &&
+            router.villagerAgent.islandWaypoints.Length >= 8 && Step == Journey.Idle;
+        float arrival;
+
+        public bool Invite()
+        {
+            if (Guiding) return true;
+            if (!CanInvite) return false;
+            Step = Journey.Meet;
+            router.villagerAgent.EscortTo(6);
+            return true;
+        }
+
+        public bool HandLight()
+        {
+            if (!Guiding) return false;
+            if (Step == Journey.PassLight)
+            {
+                Step = Journey.Home;
+                router.villagerAgent.EscortTo(0);
+            }
+            return true;
+        }
+
+        void TickJourney(float dt)
+        {
+            if (Step == Journey.Arrival && (arrival -= dt) <= 0) Step = Journey.Idle;
+            if (!Guiding) return;
+            var walker = router.villagerAgent;
+            if (router.workFocusSafeLock || router.cloudController.IsRaining ||
+                !router.timeController.IsNightOrDusk || !router.unlockableLanternObject.activeSelf)
+            {
+                Step = Journey.Idle;
+                walker.EndEscort();
+                return;
+            }
+            if (Step == Journey.Meet && walker.AtStop(6)) Step = Journey.PassLight;
+            if (Step == Journey.Home && walker.AtStop(0))
+            {
+                Step = Journey.Arrival;
+                arrival = 8;
+                walker.EndEscort();
+                router.CompleteJourney();
+            }
+        }
 
         public MRFireflyQuest(MRTabletopInputRouter router, MRWatermillAndStreamAnimator mill)
         {
@@ -61,6 +111,7 @@ namespace TinyAlpineMR
 
         public void Tick(float dt)
         {
+            TickJourney(dt);
             var cloud = router.cloudController;
             bool unlocked = router.FirefliesUnlocked;
             bool playing = cloud.IsPlayerRain && !router.workFocusSafeLock;
@@ -86,7 +137,16 @@ namespace TinyAlpineMR
                 float pulse = .5f + .5f * Mathf.Sin(4f * t + 3f * angle);
                 Vector3 ring = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
                 Vector3 start = hub + ring * .023f + Vector3.up * .024f;
-                if (WaitingForTap)
+                if (Step == Journey.Home || Step == Journey.Arrival)
+                {
+                    float swirl = Step == Journey.Arrival ? .033f : .012f;
+                    var center = Step == Journey.Home
+                        ? root.InverseTransformPoint(router.villagerAgent.transform.position)
+                        : root.InverseTransformPoint(router.villagerAgent.islandWaypoints[0].position);
+                    var offset = ring * swirl + Vector3.up * (.018f + pulse * .017f);
+                    Show(i, center + Quaternion.Euler(0, t * 88, 0) * offset, .0014f + pulse * .0011f);
+                }
+                else if (WaitingForTap)
                 {
                     float u = Mathf.SmoothStep(0, 1, Mathf.Clamp01((flightTime - i * .11f) / (FlightSeconds - .77f)));
                     Vector3 dest = lamp + Quaternion.Euler(0, -t * 65, 0) * ring * .014f + Vector3.up * (.004f * pulse);

@@ -142,6 +142,7 @@ namespace TinyAlpineMR
 
         private void HandleRainChanged(bool isRaining)
         {
+            if (Escorting) return;
             if (isRaining)
             {
                 RouteToDestination(0);
@@ -190,11 +191,40 @@ namespace TinyAlpineMR
             RefreshUmbrellaVisibility();
         }
 
+        public bool Escorting { get; private set; }
+        public bool AtStop(int index) => _currentNodeIndex == index &&
+            _state == VillagerBehaviorState.PausingAtSpot;
+
+        public void EscortTo(int index)
+        {
+            Escorting = true;
+            RouteToDestination(index);
+            _state = VillagerBehaviorState.AutonomousStroll;
+        }
+
+        public void EndEscort()
+        {
+            Escorting = false;
+            if (weatherCloud != null && weatherCloud.IsRaining) HandleRainChanged(true);
+            else TriggerWaveToMRPlayer();
+        }
+
         private void Update()
         {
             if (_proximityCooldownTimer > 0f)
                 _proximityCooldownTimer -= Time.deltaTime;
 
+            if (Escorting)
+            {
+                RefreshUmbrellaVisibility();
+                if (_state == VillagerBehaviorState.PausingAtSpot)
+                {
+                    RelaxArms(false);
+                    if (Camera.main != null) FacePoint(Camera.main.transform.position, 6);
+                }
+                else UpdatePathWalking(strollSpeedMetersPerSec * 1.28f);
+                return;
+            }
             CheckSafeMRHeadsetProximity();
             RefreshUmbrellaVisibility();
 

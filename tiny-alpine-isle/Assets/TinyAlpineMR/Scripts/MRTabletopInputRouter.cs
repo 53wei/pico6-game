@@ -13,6 +13,7 @@ namespace TinyAlpineMR
         public float savedTimeOfDay = 0.28f;
         public bool focusSafeLock = false;
         public bool firefliesUnlocked;
+        public bool journeyComplete;
     }
 
     /// <summary>
@@ -36,10 +37,30 @@ namespace TinyAlpineMR
         private MRInteractableTarget _activeMouseDragTarget;
         private MRWatermillAndStreamAnimator _mill;
         private MRWoodenMarkers _markers;
+        public bool JourneyComplete { get; private set; }
         public bool FirefliesUnlocked { get; private set; }
         public MRFireflyQuest FireflyQuest { get; private set; }
 
-        private string SaveFilePath => Path.Combine(Application.persistentDataPath, "tiny_alpine_mr_save.json");
+        private string SaveFilePath
+        {
+            get
+            {
+#if UNITY_EDITOR
+                string folder = Path.GetFullPath("UserSettings");
+#elif UNITY_STANDALONE_WIN
+                string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../Saves"));
+#else
+                string folder = Application.persistentDataPath;
+#endif
+                return Path.Combine(folder, "tiny_alpine_mr_save.json");
+            }
+        }
+        internal void CompleteJourney()
+        {
+            JourneyComplete = true;
+            timeController.CelebrateLantern();
+            SaveState();
+        }
         private string TempSaveFilePath => SaveFilePath + ".tmp";
         private string BackupSaveFilePath => SaveFilePath + ".bak";
 
@@ -54,6 +75,13 @@ namespace TinyAlpineMR
                 unlockableLanternObject != null && lanternSlotIndicator != null)
                 FireflyQuest = new MRFireflyQuest(this, _mill);
         }
+
+#if UNITY_STANDALONE || UNITY_WEBGL || UNITY_EDITOR
+        private void Awake()
+        {
+            if (!GetComponent<IslandPlayer>()) gameObject.AddComponent<IslandPlayer>();
+        }
+#endif
 
         private void LateUpdate()
         {
@@ -169,6 +197,7 @@ namespace TinyAlpineMR
             switch (target.kind)
             {
                 case MRInteractableKind.Villager:
+                    if (FireflyQuest != null && FireflyQuest.Invite()) return;
                     if (villagerAgent != null) villagerAgent.TriggerWaveToMRPlayer();
                     break;
 
@@ -235,6 +264,7 @@ namespace TinyAlpineMR
         public void ToggleLanternProp()
         {
             if (unlockableLanternObject == null) return;
+            if (FireflyQuest != null && FireflyQuest.HandLight()) return;
             bool completed = FireflyQuest != null && FireflyQuest.TryLight();
             bool nextActive = completed || !unlockableLanternObject.activeSelf;
             unlockableLanternObject.SetActive(nextActive);
@@ -269,7 +299,8 @@ namespace TinyAlpineMR
             {
                 AlpineIslandSaveData data = new AlpineIslandSaveData
                 {
-                    schemaVersion = 2,
+                    schemaVersion = 3,
+                    journeyComplete = JourneyComplete,
                     firefliesUnlocked = FirefliesUnlocked,
                     lanternUnlocked = unlockableLanternObject != null && unlockableLanternObject.activeSelf,
                     savedTimeOfDay = timeController != null ? timeController.normalizedTimeOfDay : 0.28f,
@@ -277,6 +308,11 @@ namespace TinyAlpineMR
                 };
 
                 string json = JsonUtility.ToJson(data, true);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                PlayerPrefs.SetString("Alpine.Save", json);
+                PlayerPrefs.Save();
+#else
+                Directory.CreateDirectory(Path.GetDirectoryName(SaveFilePath));
                 File.WriteAllText(TempSaveFilePath, json);
 
                 if (File.Exists(SaveFilePath))
@@ -285,6 +321,7 @@ namespace TinyAlpineMR
                     File.Delete(SaveFilePath);
                 }
                 File.Move(TempSaveFilePath, SaveFilePath);
+#endif
             }
             catch (Exception e)
             {
@@ -294,10 +331,17 @@ namespace TinyAlpineMR
 
         public void LoadState()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            AlpineIslandSaveData data;
+            try { data = JsonUtility.FromJson<AlpineIslandSaveData>(PlayerPrefs.GetString("Alpine.Save","")); }
+            catch (ArgumentException) { return; }
+#else
             AlpineIslandSaveData data = TryReadSaveFile(SaveFilePath) ?? TryReadSaveFile(BackupSaveFilePath);
+#endif
             if (data == null) return;
 
-            FirefliesUnlocked = data.firefliesUnlocked;
+            JourneyComplete = data.journeyComplete;
+            FirefliesUnlocked = data.firefliesUnlocked || JourneyComplete;
             workFocusSafeLock = data.focusSafeLock;
             if (workFocusSafeLock) ForceCancelActiveDrag();
             UpdateFocusPinVisual();

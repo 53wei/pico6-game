@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#112d38">
+<title>游戏大厅 · PICO6 Game</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112d38;--paper:#fff5dc;--mint:#a5e2cb;--sun:#ffce60;--coral:#e95436}
+body{margin:0;background:var(--ink);color:var(--paper);font:500 16px/1.55 "Microsoft YaHei","PingFang SC",sans-serif}
+.wrap{width:min(91%,1250px);min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:clamp(22px,4.5vh,62px);margin:auto;padding:30px 0}
+header,footer,h1,button,figcaption,summary{display:flex;align-items:center}
+header,footer,figcaption{justify-content:space-between}
+h1{font-size:clamp(22px,2.4vw,32px);margin:0;gap:.5em;letter-spacing:.06em}
+h1 svg{width:1.9em}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;gap:.6em;font-weight:bold;min-height:46px;padding:8px 17px;border-radius:30px}
+#help{border:1px solid #88a69e}
+#help:hover,dialog button{background:var(--paper);color:var(--ink)}
+:focus-visible{outline:4px solid white;outline-offset:6px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,2.6vw,42px)}
+a{color:var(--ink);text-decoration:none;--stock:var(--mint);--play:#155745;background:var(--stock);border-radius:21px;position:relative}
+a:last-child{--stock:var(--sun);--play:#b93622}
+figure{margin:0}
+.scene{height:clamp(275px,min(48vh,33vw),452px);position:relative;overflow:hidden;border-radius:20px 20px 0 0}
+#isle .scene{background:#213945;outline:2px solid #a5e2cb55;outline-offset:-2px}
+.scene img{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);user-select:none;pointer-events:none}
+#isle img{height:127%;clip-path:inset(13.2% 0 15% 0)}
+#campus img{height:180%;width:100%;top:53%;object-fit:cover;object-position:17% center}
+.stars{position:absolute;inset:0;width:100%;height:100%;color:#f6d88a}
+figcaption{padding:clamp(21px,2.2vw,34px) clamp(17px,2.3vw,32px);gap:10px;position:relative}
+h2{font-size:clamp(21px,2.3vw,34px);font-weight:900;margin:0;line-height:1.35;letter-spacing:-.035em}
+p{margin:.48em 0 0;font-size:clamp(14px,1.23vw,17px)}
+.play{width:clamp(54px,5.3vw,76px);aspect-ratio:1;flex:none;color:var(--paper);background:var(--play);border-radius:50%;display:grid;place-items:center}
+.play svg{width:43%}
+a:is(:hover,:focus-visible) .play{transform:scale(1.09);background:var(--ink)}
+a:is(:hover,:focus-visible) img{transform:translate(-50%,-50%) scale(1.04)}
+@media(prefers-reduced-motion:no-preference){.play,.scene img{transition:transform .24s ease,background-color .24s}}
+footer{color:#c0d5ce;gap:1em;flex-wrap:wrap;font-size:15px}
+kbd{display:inline-block;text-align:center;font-family:inherit;background:#203f4d;border:1px solid #76999a;border-bottom-width:3px;min-width:2em;line-height:1.8;border-radius:6px;margin:0 .2em;color:white}
+dialog{width:min(550px,92%);background:#214556;color:var(--paper);padding:clamp(22px,4vw,40px);border:none;border-radius:20px;max-height:90vh}
+dialog::backdrop{background:#041a24c9}
+ol{padding-left:1.35em}li{margin:1em 0}code{color:var(--sun);overflow-wrap:anywhere;font-size:.95em}
+dialog button{margin:22px 0 0 auto}
+@media(max-width:860px){figcaption{padding:20px 16px}h2{font-size:20px}p{max-width:15em}footer{font-size:14px}#campus img{object-position:19% center}}
+@media(max-width:740px){
+ .wrap{width:min(92%,520px);padding:20px 0;gap:21px}
+ main{grid-template-columns:auto;gap:22px}
+ .scene{height:clamp(212px,52vw,305px)}
+ h2{font-size:clamp(19px,5.4vw,26px)}
+ #campus img{object-position:14% center}
+ footer{justify-content:center}footer span:first-child{display:none}
+ p{max-width:none}#help{padding:5px 12px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1><svg viewBox="0 0 60 44" aria-hidden="true"><path d="M3 22 29 8l27 14-27 17z" fill="#58b299"/><path d="M3 22v6l26 16v-6z" fill="#b4eed1"/><path d="M29 38v6l27-16v-6z" fill="#387d76"/><path d="M11 23 21 3l11 20" fill="#fff1c9"/><path d="m21 3 12 20-11 6z" fill="#64c59f"/><circle cx="40" cy="12" r="10" fill="#ffce60"/><path d="M32 24v-7h16v7L40 29z" fill="#fff2c8"/><path d="m29 19 11-9 11 9z" fill="#ef6245"/><path d="M38 22h4v6h-4z" fill="#213945"/></svg>游戏大厅</h1>
+<button id="help" aria-haspopup="dialog"><svg width="25" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path d="M5 4h18q3 0 3 3v8q0 4-5 3l-7-4-7 4q-5 1-5-3V7q0-3 3-3Z M6 9h3m10 0h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>连接头显</button>
+</header>
+<main aria-label="选择游戏">
+<a id="isle" href="isle/index.html" aria-keyshortcuts="1">
+<figure>
+<div class="scene">
+<img src="isle.png" alt="夜幕下，萤火虫簇拥着村民走过木桥">
+<svg class="stars" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="m79 84 4 12 12 4-12 4-4 12-4-12-12-4 12-4zM510 140l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM424 44l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/><g fill="#b9dfd8"><circle cx="130" cy="54" r="2"/><circle cx="40" cy="265" r="3"/><circle cx="470" cy="93" r="3"/><circle cx="546" cy="56" r="2"/><circle cx="564" cy="243" r="3"/><circle cx="105" cy="181" r="2"/></g></svg>
+</div>
+<figcaption><div><h2>北欧森林木屋岛</h2><p>拖一朵云来下雨，点亮回家的路。</p></div><span class="play" aria-label="开始木屋岛"><svg viewBox="0 0 28 30" aria-hidden="true"><path d="M6 2 27 15 6 28Z" fill="currentColor"/></svg></span></figcaption>
+</figure></a>
+<a id="campus" href="campus/index.html" aria-keyshortcuts="2">
+<figure>
+<div class="scene"><img src="campus.png" alt="向阳大学北门前的同学与保安"></div>
+<figcaption><div><h2>向着阳光的盛大逃亡</h2><p>晚自习前，给你五分钟溜出校园。</p></div><span class="play" aria-label="开始校园篇"><svg viewBox="0 0 28 30" aria-hidden="true"><path d="M6 2 27 15 6 28Z" fill="currentColor"/></svg></span></figcaption>
+</figure></a>
+</main>
+<footer><span>按 <kbd>1</kbd> 去木屋岛　按 <kbd>2</kbd> 去向阳大学</span><span>头显玩家请先选游戏，再点「进入 VR」</span></footer>
+</div>
+<dialog aria-labelledby="title">
+<h2 id="title">用 PICO 浏览器试玩</h2>
+<ol>
+<li>保持电脑上的 Playroom 窗口开启。用数据线连接已授权 USB 调试的头显。</li>
+<li>在装有 ADB 的电脑终端运行 <code>adb devices</code>，确认只有目标头显处于 <code>device</code> 状态，再运行<br><code>adb reverse tcp:8096 tcp:8096</code></li>
+<li>在头显浏览器中打开 <code>http://localhost:8096/</code>，选游戏。加载完成后点「进入 VR」。此功能需要支持 WebXR 沉浸模式的浏览器。</li>
+</ol>
+<p>木屋岛用右扳机拖云，按 A 也能推进任务。校园篇按 A 开始，左摇杆移动，右扳机互动。</p>
+<p>切换游戏前先退出 VR，再点「返回大厅」。</p>
+<form method="dialog"><button>知道了</button></form>
+</dialog>
+<script>
+const help=document.querySelector("dialog");
+document.querySelector("#help").onclick=()=>help.showModal();
+document.addEventListener("keydown",event=>{
+  if(help.open||event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.key==="1")document.querySelector("#isle").click();
+  if(event.key==="2")document.querySelector("#campus").click();
+});
+</script>
+</body>
+</html>

@@ -2,19 +2,22 @@
 
 两个独立的 Unity 试玩项目。一座可以把云拖去下雨的桌面小岛，一所需要在晚自习前设法离开的大学。
 
-**[试玩包与演示视频](https://github.com/53wei/pico6-game/releases/tag/playtest-1)** · [木屋岛操作说明](tiny-alpine-isle/README.md) · [校园篇操作说明](sunshine-escape/README.md) · [WebXR 连接指南](sunshine-escape/PICO.md)
+**[下载双游戏大厅 · Windows + WebXR](https://github.com/53wei/pico6-game/releases/download/playtest-2/PICO6-Playroom.zip)**　[连接头显和操作说明](playroom/README.md)　[第二版下载页](https://github.com/53wei/pico6-game/releases/tag/playtest-2)
+
+在 Windows 电脑上完整解压，启动 `Playroom.exe` 并保持窗口开启。用浏览器打开 [本机大厅](http://localhost:8096/)，按 **1** 进入木屋岛，按 **2** 进入向阳大学。两个游戏均可离线游玩，无需安装 Unity。
+
+![游戏大厅中的木屋岛与向阳大学](playroom/Preview.png)
 
 | [北欧森林木屋岛 · Tiny Alpine Isle](tiny-alpine-isle/) | [向着阳光的盛大逃亡 · 校园篇](sunshine-escape/) |
 | --- | --- |
-| ![萤火虫飞过亮灯的小木屋](tiny-alpine-isle/Docs/Fireflies.png) | ![向阳大学的操场与北门](sunshine-escape/Docs/Campus.png) |
-| **桌面互动**　把白云拖到水车上，让雨水带动叶轮。看光点越过小桥，再去右岸点亮路灯。 | **第一人称校园喜剧**　离晚自习还有五分钟。拿到申请表，找一条获准放行的路线，或者想想广播室能帮上什么忙。 |
-| [Unity 工程](https://github.com/53wei/pico6-game/releases/download/playtest-1/TinyAlpineIsle-Unity.zip) · [六个 GLB 模型](https://github.com/53wei/pico6-game/releases/download/playtest-1/TinyAlpineIsle-GLB.zip) · [演示视频](https://github.com/53wei/pico6-game/releases/download/playtest-1/Alpine_Fireflies.mp4) | [Windows 试玩](https://github.com/53wei/pico6-game/releases/download/playtest-1/SunshineEscape-Windows.zip) · [WebXR 试玩](https://github.com/53wei/pico6-game/releases/download/playtest-1/SunshineEscape-WebXR.zip) · [Unity 工程](https://github.com/53wei/pico6-game/releases/download/playtest-1/SunshineEscape-Unity.zip) · [演示视频](https://github.com/53wei/pico6-game/releases/download/playtest-1/SunshineEscape.mp4) |
+| **桌面互动**　把白云拖到水车上，让雨水带动叶轮。点亮右岸的路灯，等黄昏雨停，把萤火虫交给村民，陪他过桥回家。 | **第一人称校园喜剧**　离晚自习还有五分钟。拿到申请表，找一条获准放行的路线，或者想想广播室能帮上什么忙。 |
+| [Windows 试玩](https://github.com/53wei/pico6-game/releases/download/playtest-2/TinyAlpineIsle-Windows.zip) · [Unity 工程](https://github.com/53wei/pico6-game/releases/download/playtest-2/TinyAlpineIsle-Unity.zip) · [六个 GLB 模型](https://github.com/53wei/pico6-game/releases/download/playtest-1/TinyAlpineIsle-GLB.zip) · [初版演示](https://github.com/53wei/pico6-game/releases/download/playtest-1/Alpine_Fireflies.mp4) | [Windows 试玩](https://github.com/53wei/pico6-game/releases/download/playtest-1/SunshineEscape-Windows.zip) · [WebXR 试玩](https://github.com/53wei/pico6-game/releases/download/playtest-1/SunshineEscape-WebXR.zip) · [Unity 工程](https://github.com/53wei/pico6-game/releases/download/playtest-1/SunshineEscape-Unity.zip) · [演示视频](https://github.com/53wei/pico6-game/releases/download/playtest-1/SunshineEscape.mp4) |
 
-## 直接试玩
+## 第一次玩
 
-- **木屋岛**　下载上表中的 Unity 工程，解压后按下方说明打开场景。按 Play，用鼠标拖云、拨动日夜圆盘或点击村民。已包含烘焙模型，首次运行无需安装 Python。
-- **校园篇 · Windows**　完整解压 Windows 试玩包，双击 `SunshineEscape.exe`。回车开启限时模式，Tab 进入自由课间。
-- **校园篇 · WebXR**　完整解压 WebXR 试玩包，在 Windows 上运行 `OpenSunshine.exe`。电脑可访问 [本机试玩页](http://localhost:8096/)，头显连接请看 [PICO 指南](sunshine-escape/PICO.md)。
+- **[木屋岛](tiny-alpine-isle/README.md)**　单独下载 Windows 版时，完整解压后打开 `TinyAlpineIsle.exe`。按提示用鼠标操作，或按 **E** 推进当前步骤。右键拖动环视，滚轮缩放，空格换时段。
+- **[校园篇](sunshine-escape/README.md)**　单独下载 Windows 版时，完整解压后打开 `SunshineEscape.exe`。回车开启限时模式，Tab 进入自由课间。先对准讲台按 **E** 领申请表。
+- **[PICO 浏览器](playroom/README.md#头显连接)**　电脑打开双游戏大厅，通过已授权的 USB 调试连接，在电脑运行 `adb reverse tcp:8096 tcp:8096`，头显中访问 [本机大厅](http://localhost:8096/)。选择游戏后，等加载完成再点「进入 VR」。切换游戏前先退出 VR，再选「返回大厅」。
 
 ## 用 Unity 打开源码
 
@@ -29,6 +32,6 @@
 
 ## 设备支持与验证范围
 
-木屋岛已在 Unity 编辑器中验证鼠标交互，PICO 的空间输入与透视仍需集成。校园篇有 Windows 和 WebXR 构建，双眼画面及手柄使用模拟头显检查过。两款项目均未在 PICO 真机上验证，本次未提供原生 Android APK。
+两款游戏均提供 Windows x64 和 WebXR 试玩。第二版新增木屋岛的「萤火归家」、镜头控制和双游戏大厅，校园篇沿用[首版](https://github.com/53wei/pico6-game/releases/tag/playtest-1)玩法。模拟头显覆盖双眼输出和手柄输入。尚未进行 PICO 真机测试，没有原生 Android APK、裸手追踪或 MR 透视。
 
-[校园篇测试记录](sunshine-escape/Verification.md) · [Noto Sans SC 字体授权](sunshine-escape/Font-License.txt)
+[大厅打包方法](playroom/README.md#从仓库重新构建) · [校园篇测试记录](sunshine-escape/Verification.md) · [Noto Sans SC 字体授权](sunshine-escape/Font-License.txt)
