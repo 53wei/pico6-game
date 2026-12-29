@@ -8,7 +8,7 @@ namespace SunEscape {
     void BuildInterface(){ui=new Display(this);}
     void UpdateUI()=>ui.Playing();
 
-    class Display {
+    partial class Display {
         const string InkBlue="143951",Gold="FFCA36",Paper="FFF6DA",Orange="ED4B2E",Sea="0A827A",White="FFFFFF";
         readonly SunGame g;
         readonly Canvas canvas;
@@ -102,13 +102,14 @@ namespace SunEscape {
             photoLabel=Print(photoButton,"",0,2,25,White,370);
             titleProgress=Print(cover,"",-18,-349,18,Sea,470);
             titleFoot=Print(cover,"",-18,-389,17,InkBlue,550);
-            var seal=Panel(card,485,-309,282,82,6);
-            Block(seal,4,-6,285,81,InkBlue,.8f);
-            Block(seal,0,0,285,81,Gold);
-            Block(seal,-88,0,2,48,InkBlue);
-            Print(seal,"逃", -114,2,23,InkBlue,50);
-            Print(seal,"第 04 课    七秒合影",27,3,20,InkBlue,221);
-            Block(seal,-32,41,83,19,White,.72f,-6);
+            var seal=bookTab=Panel(card,466,-311,340,82,4);
+            Block(seal,4,-6,340,81,InkBlue,.88f);
+            bookTint=Block(seal,0,0,340,81,Gold);
+            Block(seal,-103,0,2,48,InkBlue);
+            Print(seal,"15", -135,2,24,InkBlue,58);
+            bookKey=Print(seal,"",34,13,23,InkBlue,267);
+            Print(seal,"新挑战   /   第十五张底片",34,-16,16,InkBlue,270);
+            Block(seal,-24,41,90,19,White,.60f,-6);
 
             game=Panel(anchor,0,0,1440,900);
             ticket=Panel(game,-486,251,406,58);
@@ -170,8 +171,8 @@ namespace SunEscape {
             statMessage=Print(report,"",0,45,25,InkBlue,835,TextAnchor.MiddleCenter,150);
             statBottom=Print(report,"",0,-74,19,Sea,800);
             for(int j=0;j<marks.Length;j++){
-                var z=marks[j]=Panel(report,(j-(marks.Length-1)*.5f)*57,-134,52,33);
-                Block(z,0,0,52,33,InkBlue);
+                var z=marks[j]=Panel(report,(j-(marks.Length-1)*.5f)*53,-134,49,33);
+                Block(z,0,0,49,33,InkBlue);
                 Print(z,(j+1).ToString("00"),0,2,19,Paper,98);
             }
             for(int j=0;j<3;j++){
@@ -191,9 +192,13 @@ namespace SunEscape {
             Block(postcard,0,-280,812,2,Sea,.52f);
             tertiary=Panel(shade,0,-247,667,74);
             tertiaryColor=Block(tertiary,-170,0,319,72,Orange);
-            Block(tertiary,170,0,319,72,InkBlue);
+            returnTint=Block(tertiary,170,0,319,72,InkBlue);
             buttonC=Print(tertiary,"",-170,2,25,White,319);
             small=Print(tertiary,"",170,2,25,Paper,319);
+            resultTab=Panel(tertiary,0,0,256,72);
+            Block(resultTab,0,0,256,72,Sea);
+            resultKey=Print(resultTab,"",0,1,22,White,256);
+            BuildAlbum();
             XR(false);
         }
         public void XR(bool on){
@@ -227,11 +232,29 @@ namespace SunEscape {
             return "结局档案  "+n+" / "+g.titles.Length+"     ·     "+(time==999?"暂无离校纪录":"白天最快  "+time+" 秒");
         }
         public void ShowScreen(){
+            bool reading=g.phase==Phase.Album;
+            Visible(album,reading);
+            if(reading){
+                Visible(card,false);Visible(game,false);Visible(shade,false);
+                PaintAlbum();return;
+            }
+            bookPhoto.texture=null;
+            for(int i=0;i<tiles.Length;i++)tiles[i].texture=null;
             bool play=g.phase==Phase.Running;
             bool cover=g.phase==Phase.Cover;
             Visible(card,cover);Visible(game,play);Visible(shade,!play&&!cover);
             bool printed=g.Photo&&g.phase==Phase.Results;
             Visible(report,!printed);Visible(postcard,printed);
+            bool results=g.phase==Phase.Results;
+            Visible(resultTab,results);
+            float dx=results?270:170,width=results?254:319;
+            foreach(var rect in new[]{tertiaryColor.rectTransform,buttonC.rectTransform,returnTint.rectTransform,small.rectTransform}){
+                rect.sizeDelta=new Vector2(width,72);
+                rect.anchoredPosition=new Vector2((rect==buttonC.rectTransform||rect==tertiaryColor.rectTransform)?-dx:dx,0);
+            }
+            string binding=isXR?"右握把":"H";
+            bookKey.text="毕业纪念册   [ "+binding+" ]";
+            resultKey.text=(printed&&!g.keptPrint?"照片未保存":"纪念册")+"  [ "+binding+" ]";
             tertiary.anchoredPosition=new Vector2(0,printed?-343:-247);
             if(printed){
                 picture.texture=g.classPhoto;
@@ -271,6 +294,7 @@ namespace SunEscape {
         public void Menu(bool use,bool next,bool pause,bool nightKey,bool photoKey){
             bool tap=Input.GetMouseButtonDown(0)&&!isXR;
             if(g.phase==Phase.Cover){
+                bookTint.color=Ink(Inside(bookTab)?"FFECA9":Gold);
                 primaryColor.color=Ink(Inside(primary)?"D03F27":Orange);
                 secondaryColor.color=Ink(Inside(secondary)?"FFDA63":Paper);
                 nightColor.color=Ink(Inside(nightButton)?"41588A":"25335A");

@@ -9,7 +9,7 @@ namespace SunEscape
  [DefaultExecutionOrder(200)]
  public partial class SunGame:MonoBehaviour
  {
-    public enum Phase { Cover,Running,Pause,Results }
+    public enum Phase { Cover,Running,Pause,Results,Album }
     public Phase phase{get;private set;}
     public int finish{get;private set;}
     public bool form,seal,radio,running;
@@ -28,7 +28,7 @@ namespace SunEscape
     readonly string[] routeNames={"教务处  /  盖章离校","广播室  /  提前放学","操场  /  阳光跑","食堂  /  外卖离校"};
     public readonly string[] titles={"合法早退","全员被自愿放学","逃跑也算阳光跑","校门口的传说","留校先进个人","自愿参加晚自习","外卖员免签","全校加餐",
         "翻窗优等生","六人寝的第七声到","查寝全勤奖",
-        "同一天毕业了三次","第七张笑脸","摄影师缺席"};
+        "同一天毕业了三次","第七张笑脸","摄影师缺席","这次换我按快门"};
     readonly string[] epilogues={
         "你用整整一张纸，证明了自己有资格出去晒太阳。\n明天请带上这份证明的复印件。",
         "一声下课铃，三千人准时消失。\n学校决定表彰你大幅降低了晚自习用电量。",
@@ -43,7 +43,8 @@ namespace SunEscape
         "宿管说，今晚每次查寝都能看见你。\n你获得了全勤奖。奖品是一只更响的闹钟。",
         "照片上有三个你。教务处认定你修满了三份学分。\n毕业证只有一张，学费倒是按三份收的。",
         "三架纸飞机拼出一张从没发出去的邀请函。\n这次冲洗出来的照片上，07 也在笑。",
-        "帮所有人拍完毕业照，你才想起快门已经按下。\n明年照片背面多了一行小字，摄影也是到场。"};
+        "帮所有人拍完毕业照，你才想起快门已经按下。\n明年照片背面多了一行小字，摄影也是到场。",
+        "照片背后写着「摄影师不计入人数」。\n六种笔迹在下面各补了一个字。我们等你入镜。"};
     Vector3 Here=>player.transform.position;
     Vector3 exit=V(-3,.1f,31.4f);
     float dt=>Mathf.Min(.05f,Time.deltaTime);
@@ -71,7 +72,7 @@ namespace SunEscape
         cam.tag="MainCamera";cam.nearClipPlane=.035f;cam.farClipPlane=130;cam.allowHDR=false;cam.backgroundColor=Ink("8FD9F5");cam.clearFlags=CameraClearFlags.Skybox;
         head.gameObject.AddComponent<AudioListener>();SunXR.Install(cam);
         audioFx=new Sfx(head.gameObject);
-        records=PlayerPrefs.GetInt("sun.ends",0);muted=PlayerPrefs.GetInt("sun.mute",0)>0;audioFx.Mute(muted);
+        records=Application.isBatchMode?0:PlayerPrefs.GetInt("sun.ends",0);muted=PlayerPrefs.GetInt("sun.mute",0)>0;audioFx.Mute(muted);
         var map=Group(transform,"向阳大学",Vector3.zero);
         CampusYard.Build(map);School.Build(map);FoodCourt.Build(map);DormHall.Build(map);
         for(int i=0;i<3;i++){
@@ -82,6 +83,7 @@ namespace SunEscape
         BuildRoute();
         BuildActors();
         BuildItems();BuildLunch();BuildNight();
+        yearbook=new Yearbook(Application.isBatchMode);
         BuildInterface();
         Cover();
         Debug.Log("SUN READY   "+actors.Count+" NPC  "+things.Count+" props");
@@ -130,7 +132,7 @@ namespace SunEscape
         }
         ui.ShowScreen();
     }
-    void OnDestroy(){if(classPhoto){classPhoto.Release();Destroy(classPhoto);}Physics.simulationMode=SimulationMode.FixedUpdate;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
+    void OnDestroy(){ClearImage();if(classPhoto){classPhoto.Release();Destroy(classPhoto);}Physics.simulationMode=SimulationMode.FixedUpdate;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
     void ToCover(){
         Physics.simulationMode=SimulationMode.FixedUpdate;
         if(held!=null)Release(false);
@@ -171,6 +173,11 @@ namespace SunEscape
         bool extra=Edge(SunXR.Y,ref xrExtra)||Key(KeyCode.Q);
         bool photoKey=Edge(SunXR.LeftTrigger,ref xrPhoto)||Key(KeyCode.G);
         if(Key(KeyCode.M))SetSound();
+        bool albumKey=Key(KeyCode.H)||(VR&&alt);
+        if(phase==Phase.Album){
+            AlbumInput(use||Key(KeyCode.Space),next,pause||albumKey);
+            return;
+        }
         if(phase!=Phase.Running){
             if(phase==Phase.Cover){
                 if(!VR)cam.fieldOfView=Mathf.Max(45f,2*Mathf.Atan(.685f/Mathf.Max(.65f,cam.aspect))*Mathf.Rad2Deg);
@@ -179,7 +186,8 @@ namespace SunEscape
                     a.Pose(0,.12f+Mathf.Max(0,Mathf.Sin(tick*1.7f))*.74f,0,tick);i++;
                 }
             }
-            ui.Menu(use||Key(KeyCode.Space),next,pause,Key(KeyCode.N)||(VR&&extra),photoKey);
+            if((phase==Phase.Cover||phase==Phase.Results)&&(albumKey||ui.AlbumTapped()))OpenAlbum();
+            else ui.Menu(use||Key(KeyCode.Space),next,pause,Key(KeyCode.N)||(VR&&extra),photoKey);
             return;
         }
         if(pause){

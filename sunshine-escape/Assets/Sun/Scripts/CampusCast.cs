@@ -140,6 +140,14 @@ namespace SunEscape
                 arm[0].localRotation=Quaternion.Euler(-12,0,-60);
                 arm[1].localRotation=Quaternion.Euler(-15,0,66);
             }
+            if(pose==3){
+                body.localRotation=Quaternion.Euler(9,-7,-17);
+                head.localRotation=Quaternion.Euler(-12,6,10);
+                for(int i=0;i<2;i++){
+                    arm[i].localRotation=Quaternion.Euler(-7,0,(i*2-1)*96);
+                    leg[i].localRotation=Quaternion.Euler(i==0?-43:0,0,i==0?-31:8);
+                }
+            }
             if(pose==2){
                 head.localRotation=Quaternion.Euler(-8,0,-6);
                 for(int i=0;i<2;i++){

@@ -13,7 +13,7 @@ namespace SunEscape
         readonly Transform[] airplanes = new Transform[3], notices = new Transform[3];
         readonly TextMesh[] noticeText = new TextMesh[3];
         readonly int[] takeOrder = new int[2];
-        static readonly string[] gestures={"挥手","歪头","欢呼"};
+        static readonly string[] gestures={"挥手","歪头","欢呼","起飞"};
         readonly int[] poses = new int[2];
         int gesture;
         readonly float[] paperTime = new float[2];
@@ -75,7 +75,7 @@ namespace SunEscape
             Photo=true;
             CrowdVisible(false);
             for(int i=0;i<2;i++)tracks[i].Reset(PhotoStage.Start,0);
-            takeCount=0;gesture=0;
+            takeCount=0;gesture=Wings?3:0;
             RewindShot();
             Say("先跑进蓝圈或红圈，按"+(VR?"右扳机":" E ")+"留下七秒前的自己。",4);
             UpdateUI();
@@ -121,7 +121,7 @@ namespace SunEscape
             if(tracks[pad].Saved){Say("这个位置已经有人了！按"+(VR?" Y ":" Q ")+"可撤回上一段。");return;}
             bool caught=passTime-paperTime[pad]<=EchoTake.Window;
             tracks[pad].Save(live);
-            poses[pad]=gesture;gesture=(gesture+1)%gestures.Length;
+            poses[pad]=gesture;gesture=(gesture+1)%PoseCount;
             takeOrder[takeCount++]=pad;
             audioFx.Play("stamp");
             RewindShot();
@@ -141,7 +141,7 @@ namespace SunEscape
 
         void ChangePose()
         {
-            gesture=(gesture+1)%gestures.Length;
+            gesture=(gesture+1)%PoseCount;
             audioFx.Play("click");
             Say("拍照动作已换成「"+gestures[gesture]+"」。",1.2f);
         }
@@ -258,7 +258,9 @@ namespace SunEscape
             audioFx.Play("click");
             // A single render from the tripod. The headset camera never moves to the tripod.
             ui.Expose(tripod);
-            Finish(!joined?13:mailCount==3?12:11);
+            int ending=!joined?13:mailCount==3?12:11;
+            keptPrint=yearbook.Keep(classPhoto,ending);
+            Finish(ending);
         }
     }
 }

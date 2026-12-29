@@ -28,6 +28,7 @@ internal static class Playroom
         switch(Path.GetExtension(file).ToLowerInvariant())
         {
             case ".png":  return "image/png";
+            case ".jpg":  return "image/jpeg";
             case ".js":   return "text/javascript; charset=utf-8";
             case ".wasm": return "application/wasm";
             case ".data": return "application/octet-stream";
@@ -62,7 +63,7 @@ internal static class Playroom
 
     private static bool Catalog()
     {
-        if(!Plain(Root) || !Add("/index.html") || !Add("/isle.png") || !Add("/campus.png")) return false;
+        if(!Plain(Root) || !Add("/index.html") || !Add("/isle.png") || !Add("/campus.jpg")) return false;
         Files.Add("/",Files["/index.html"]);
         return Game("/isle","TinyAlpineIsle-WebXR") && Game("/campus","WebXR");
     }

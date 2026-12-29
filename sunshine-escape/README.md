@@ -4,19 +4,38 @@
 
 校园篇试玩版 · 单人第一人称 · 简体中文
 
-![向阳大学的操场合影台](Docs/Studio.png)
+![向阳大学摄影社在天台上的合照与十五页结局档案](Docs/Yearbook.png)
 
 [头显操作与部署](PICO.md) · [已验证的玩法和设备范围](Verification.md) · [字体授权](Font-License.txt)
 
+## 第十五张底片
+
+摄影社把相机架在了天台上。拍照那天，名册上只有六个人，冲出来的照片却多了一个。拼回这张底片，读读照片背后的字。
+
+从首页按 **H** 或手柄 **右握把** 打开毕业纪念册。第一次打开就能玩第 15 页，不需要先通关。点照片，或按回车、A、右扳机开始。
+
+1. 点击两块底片即可交换。也可以用方向键、WASD 或左摇杆移动黄框，每选一块就按回车或 A。红框是手里拿着的底片，绿勾表示位置正确。
+2. 按 **Tab** 或 **X** 查看和收起原图。再选同一块可以放下。按 **Esc** 或 **B** 依次收起原图、放下底片、退出拼图。
+3. 不限时、不限步数。每局八块，最佳解是七次交换。每张照片单独保留最少步数，中途退出不会保留盘面。
+4. 拼好天台合照后，解锁第 15 个结局和「起飞」动作。回到纪念册按 **Tab** 或 **X** 去操场试试新动作。
+
+![八块照片和位置提示](Docs/NegativePuzzle.png)
+
+纪念册也能从结算页进入。点编号或用方向键、左摇杆选页。已解锁的页面显示结局，未解锁的页面给一条线索。第 1 至 8 页进入白天路线，第 9 至 11 页进入夜间，第 12 至 14 页对应三种毕业照。第 15 页的天台原片来自游戏内搭建的摄影社场景。
+
+拍完毕业照，游戏会在对应页保存最近一张 960 × 540 的照片。同一种结局再拍时会替换该页，不影响其他页。每张新合影都能拿来拼图。结局沿用旧档编号，旧版没有保存过的照片需要重新拍摄。Windows 和浏览器各自保存，浏览器中清除站点数据会丢失记录。游戏不调用现实中的相机，不上传照片。
+
 ## 七秒毕业照
+
+![向阳大学的操场合影台](Docs/Studio.png)
 
 毕业照还空着三个位置，摄影师却只等来一个你。在首页按 **G** 或 **左扳机** 进入操场。一个人就能玩。
 
 1. 跑到蓝圈或红圈，按 **E** 或右扳机留影。你会回到起点，刚才的自己会沿原路跑过去，最后站在圈里。每段走位最多保留最近七秒，准备时间不限。
-2. 去另一侧再留一次影。按 **Tab** 或手柄 **X** 可以选择挥手、歪头或欢呼。两段走位的姿势分别保存。
+2. 去另一侧再留一次影。按 **Tab** 或手柄 **X** 可以选择挥手、歪头或欢呼，拼好天台合照后会增加「起飞」。两段走位的姿势分别保存。
 3. 两个自己到齐后才开始倒数七秒。站进金圈，等快门自动拍摄，或在金圈内互动提前拍。留在镜头外也有自己的结局。
 
-按 **F** 或右握把回起点，已经录好的路线会重新播放。按 **Q** 或 **Y** 撤销最近一段。走位与本局的合影只保留在内存中，照片由游戏内三脚架相机拍摄。结局编号会存进本地档案。
+按 **F** 或右握把回起点，已经录好的路线会重新播放。按 **Q** 或 **Y** 撤销最近一段。走位只保留在本局。合影由游戏内三脚架相机拍摄，照片和结局编号存进本地纪念册。
 
 <details>
 <summary>给没收到邀请函的同学留个位置（含隐藏结局提示）</summary>
@@ -24,6 +43,12 @@
 左右各有一架纸飞机。经过飞机，七秒内到同色圆圈留影，让回放中的自己也经过它。两段录好后，先回头去三脚架前找金色纸飞机。三架集齐后回到金圈，听见快门再离开。
 
 ![游戏内相机拍下的七人毕业照](Docs/ClassPhoto.png)
+</details>
+
+<details>
+<summary>查看「起飞」姿势在毕业照里的效果（含结局画面）</summary>
+
+![蓝圈角色摆出新动作](Docs/Wings.png)
 </details>
 
 ## 熄灯查寝
@@ -38,7 +63,7 @@
 
 ![熄灯后的走廊和巡逻中的猫宿管](Docs/Patrol.png)
 
-前两次被抓会送回 103，已办完的事不用重做。第三次被抓或超时会结算。白天八个结局、夜间三个结局、毕业照三个结局，共十四个。旧档案的编号保持不变，白天最快纪录单独计算。
+前两次被抓会送回 103，已办完的事不用重做。第三次被抓或超时会结算。白天八个结局、夜间三个结局、毕业照三个结局、底片修复一个结局，共十五个。旧档案的编号保持不变，白天最快纪录单独计算。
 
 ## 开学第一天
 
@@ -63,6 +88,11 @@
 | 出击、投掷 | 右键或 F | 右握把 |
 | 发动物品效果 | Q | Y |
 | 切换路线、首页自由课间、暂停页回首页 | Tab | X |
+| 首页或结算页打开纪念册 | H | 右握把 |
+| 选页、选底片 | 点击或方向键、WASD | 左摇杆 |
+| 确认、交换 | 回车、E、左键 | A 或右扳机 |
+| 查看原图、收起原图 | Tab | X |
+| 放下底片或返回 | Esc | B |
 | 首页进入七秒毕业照 | G | 左扳机 |
 | 合影时留影或提前拍照 | E 或左键 | 右扳机或 A |
 | 合影时切换姿势 | Tab | X |
@@ -107,7 +137,7 @@
 
 ## 工程说明
 
-- Assets/Sun/Scripts 下的 SunGame 控制一局游戏和输入，CampusRoute 负责交互与通关条件。Crowd、Playthings、Clubs 分别管理角色、道具和挑战。PhotoStage 生成合影台，EchoTake 记录和重放轨迹，Graduation 管理合影和结局。DormHall 生成公寓，NightShift 负责查寝、闹钟和夜间结局。FoodCourt 构建食堂，LunchOrder 负责餐单、餐盘和加餐事件。CampusCast、School、CampusYard、Art、Props 在运行时生成美术资源，Interface 生成界面，Sfx 合成 19 种短音效。
+- Assets/Sun/Scripts 下的 SunGame 控制一局游戏和输入，CampusRoute 负责交互与通关条件。Crowd、Playthings、Clubs 分别管理角色、道具和挑战。PhotoStage 生成合影台，EchoTake 记录和重放轨迹，Graduation 管理合影和结局。Yearbook 负责图像存储和底片交换，AlbumPlay 与 AlbumDisplay 负责纪念册控制和显示。DormHall 生成公寓，NightShift 负责查寝、闹钟和夜间结局。FoodCourt 构建食堂，LunchOrder 负责餐单、餐盘和加餐事件。CampusCast、School、CampusYard、Art、Props 在运行时生成美术资源，Interface 生成界面，Sfx 合成 19 种短音效。
 - 菜单 Sunshine → Build Windows 或 Build WebXR 输出到工程同级的 SunBuild 目录。网页需 WebGL Build Support。本地服务器源码位于 [Tools/WebXR](Tools/WebXR/README.md)。可使用 WebXR 试玩包里的启动器，或从源码编译并放到 index.html 旁。
-- 编辑器批处理测试入口为 SunEscape.Editor.SunCourt.Verify，毕业照演示录制入口为 SunEscape.Editor.SunCourt.PhotoFilm，夜间演示录制入口为 SunEscape.Editor.SunCourt.NightFilm，食堂演示录制入口为 SunEscape.Editor.SunCourt.LunchFilm，原版演示保留在 SunEscape.Editor.SunCourt.Film。均需图形设备，使用 -batchmode -projectPath 和 -executeMethod，不加 -quit 或 -nographics。测试结束后编辑器自行退出，图像或无声视频输出到工程同级的 SunChecks。
+- 编辑器批处理测试入口为 SunEscape.Editor.SunCourt.Verify，纪念册演示录制入口为 SunEscape.Editor.SunCourt.AlbumFilm，天台合照拍摄入口为 SunEscape.Editor.SunCourt.Negative，毕业照演示录制入口为 SunEscape.Editor.SunCourt.PhotoFilm，夜间演示录制入口为 SunEscape.Editor.SunCourt.NightFilm，食堂演示录制入口为 SunEscape.Editor.SunCourt.LunchFilm，原版演示保留在 SunEscape.Editor.SunCourt.Film。均需图形设备，使用 -batchmode -projectPath 和 -executeMethod，不加 -quit 或 -nographics。测试结束后编辑器自行退出，图像或无声视频输出到工程同级的 SunChecks。
 - 本作采用原创的低多边形角色造型和校园台词。中文字体为 Noto Sans SC Bold，随附 Font-License.txt。项目没有联网账号、支付或上传功能。

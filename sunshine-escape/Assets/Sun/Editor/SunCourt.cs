@@ -18,6 +18,25 @@ public static class SunCourt{
     static int prev=-1;
     static SunCourt(){EditorApplication.update+=Tick;}
     public static void Verify(){Begin("Verify");}
+    public static void Negative(){Begin("Negative");}
+    static void ShootNegative(){
+        if(frame==1){
+            UnityEngine.Object.Destroy(rt);
+            rt=new RenderTexture(1600,900,24,RenderTextureFormat.ARGB32){antiAliasing=2};
+            a.cam.targetTexture=rt;a.cam.aspect=16f/9f;
+            LostNegative.Stage(a,Get<Transform>("ghost"));
+            foreach(var v in UnityEngine.Object.FindObjectsOfType<Canvas>())v.enabled=false;
+        }
+        if(frame>=6){
+            a.cam.Render();
+            var old=RenderTexture.active;RenderTexture.active=rt;
+            var image=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+            image.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);image.Apply();RenderTexture.active=old;
+            File.WriteAllBytes(Path.Combine(dest,"Negative.jpg"),image.EncodeToJPG(95));
+            UnityEngine.Object.Destroy(image);
+            Done();
+        }
+    }
     static System.Collections.IEnumerator checks;
     static T Get<T>(string k)=>(T)typeof(SunGame).GetField(k,BindingFlags.NonPublic|BindingFlags.Instance).GetValue(a);
     static void Check(bool b,string s){if(!b)throw new Exception("SUN FAILED "+s+" @ "+a.player.transform.position);Debug.Log("SUN OK "+s);}
@@ -132,7 +151,110 @@ public static class SunCourt{
         var lunches=LunchChecks();while(lunches.MoveNext())yield return lunches.Current;
         var night=NightChecks();while(night.MoveNext())yield return night.Current;
         var photo=PhotoChecks();while(photo.MoveNext())yield return photo.Current;
+        TestBook();
+        var album=AlbumChecks();while(album.MoveNext())yield return album.Current;
         Debug.Log("SUN TESTS PASSED");
+    }
+    static int FindPiece(NegativePuzzle p,int sought){
+        for(int i=0;i<8;i++)if(p[i]==sought)return i;
+        throw new Exception("Missing piece");
+    }
+    static int NextPiece(NegativePuzzle p){
+        if(p.Held>=0)return FindPiece(p,p.Held);
+        for(int i=0;i<8;i++)if(p[i]!=i)return i;
+        return -1;
+    }
+    static void PointAt(int next){
+        int from=Get<int>("focusTile");
+        Call("AlbumStep",next%4-from%4,next/4-from/4);
+    }
+    static void Solve(NegativePuzzle p){
+        for(int j=0;j<16&&!p.Done;j++){
+            PointAt(NextPiece(p));Call("AlbumConfirm");
+        }
+    }
+    static void TestBook(){
+        var proof=new NegativePuzzle();
+        for(int i=0;i<512;i++){
+            proof.Deal(i);
+            if(proof.Correct!=0||proof.Held!=-1||proof.Moves!=0)throw new Exception("Unexpected deal");
+            for(int k=0;k<14;k++)proof.Pick(NextPiece(proof));
+            if(proof.Moves!=7||!proof.Done)throw new Exception("Broken shuffle "+i);
+        }
+        Check(true,"512 deals each solve in seven swaps");
+        proof.Pick(2);Check(proof.Held<0 && proof.Moves==7,"solved board is immutable");
+        var fake=new Yearbook(true);
+        Check(!fake.Read(11)&&!fake.Read(10)&&!fake.Read(14)&&!fake.Keep(null,11),"empty slots and older profiles");
+        Check(!Yearbook.Decode("invalid")&&!Yearbook.Decode(new string('X',180001)),"invalid and oversized prints rejected");
+        Check(fake.NoteBest(14,12)&&fake.NoteBest(14,9)&&!fake.NoteBest(14,10)&&!fake.NoteBest(14,5)&&fake.Best(14)==9,"keep only valid improvements");
+        Check(fake.Best(11)==0&&fake.Best(17)==0,"independent personal records");
+    }
+    static System.Collections.IEnumerator AlbumChecks(){
+        a.Pause();Call("ToCover");Call("OpenAlbum");yield return null;
+        var board=Get<NegativePuzzle>("puzzle");var archive=Get<Yearbook>("yearbook");
+        Check(a.phase==SunGame.Phase.Album&&Get<int>("page")==14,"open at rooftop");
+        Check(Get<Texture2D>("albumImage").width==1600&&Get<Texture2D>("albumImage").height==900,"rooftop image aspect");Snap("Yearbook");
+        Call("AlbumStep",1,0);Check(Get<int>("page")==10,"wrap last row");
+        Call("AlbumStep",0,1);Check(Get<int>("page")==0,"wrap first column");Snap("Story");
+        Call("AlbumAlternate");Check(Get<int>("page")==14,"shortcut to rooftop");
+        Call("AlbumConfirm");Check(Get<bool>("sorting"),"start puzzle");Snap("NegativePuzzle");
+        Call("AlbumStep",-1,0);Check(Get<int>("focusTile")==3,"wrap board left");
+        Call("AlbumStep",0,-1);Check(Get<int>("focusTile")==7,"wrap board up");
+        Call("AlbumConfirm");Check(board.Held==7&&board.Moves==0,"pick up a piece");
+        Call("AlbumConfirm");Check(board.Held==-1&&board.Moves==0,"same tile cancels");
+        Call("AlbumConfirm");Call("AlbumAlternate");Call("AlbumStep",1,0);
+        Check(Get<bool>("reference")&&board.Held==7&&Get<int>("focusTile")==7,"reference freezes board");Snap("Reference");
+        Call("AlbumBack");Check(!Get<bool>("reference")&&board.Held==7,"back dismisses only reference");
+        Call("AlbumBack");Check(board.Held==-1&&Get<bool>("sorting"),"cancel selection before leaving");
+        Call("AlbumBack");Check(!Get<bool>("sorting")&&(Get<int>("records")&(1<<14))==0,"quitting does not grant reward");
+        Call("AlbumConfirm");
+        Solve(board);
+        Check(board.Done&&board.Moves==7&&archive.Best(14)==7,"restored negative and personal best");
+        Check(Get<int>("records")==32767,"all fifteen endings, existing bits intact");Snap("Restored");
+        Call("AlbumAlternate");Check(board.Moves==0&&!board.Done&&board.Held==-1,"reshuffle clears transient state");
+        Call("AlbumBack");
+        for(int page=11;page<=13;page++){
+            Call("ReadPage",page);yield return null;
+            var picture=Get<Texture2D>("albumImage");
+            Check(picture&&picture.width==960&&picture.height==540,"retrieved personal print "+page);
+            if(page==12)Snap("MyPhoto");
+            Call("AlbumConfirm");Solve(board);
+            Check(board.Done&&archive.Best(page)==7&&archive.Best(14)==7,"solved personal puzzle "+page);
+            Call("AlbumConfirm");Check(!Get<bool>("sorting")&&Get<int>("page")==page,"return to same page "+page);
+        }
+        Call("AlbumBack");Check(a.phase==SunGame.Phase.Cover&&!Get<Texture2D>("albumImage"),"release album when leaving");
+        Call("OpenAlbum");Call("ReadPage",6);Call("AlbumConfirm");yield return null;
+        Check(a.phase==SunGame.Phase.Running&&!a.Photo&&!a.Night&&a.route==3,"replay canteen");
+        Desk(-16);Check(a.form&&a.route==3,"delivery guidance after form");
+        a.Pause();Call("ToCover");Call("OpenAlbum");Call("ReadPage",9);Call("AlbumConfirm");yield return null;
+        Check(a.Night&&a.phase==SunGame.Phase.Running,"replay night");
+        a.Pause();Call("ToCover");Call("OpenAlbum");Call("AlbumAlternate");yield return null;
+        Check(a.Photo&&!a.Night&&Get<int>("gesture")==3,"unlocked flight pose");
+        Call("ChangePose");Check(Get<int>("gesture")==0,"fourth pose wraps");
+        for(int i=0;i<3;i++)Call("ChangePose");
+        WalkToColor(0,false);WalkToColor(1,false);
+        Check(Get<int[]>("poses")[0]==3,"record flight gesture");
+        for(int j=0;j<96;j++)Call("AdvanceShot",.04f);
+        Walk(14,4.1f);Call("SaveStand");yield return null;
+        Check(a.finish==11&&Get<bool>("keptPrint"),"repeat capture stored");Snap("Wings");
+        Call("OpenAlbum");Check(Get<int>("page")==11&&Get<bool>("personalPrint"),"open from result");
+        Call("AlbumBack");Check(a.phase==SunGame.Phase.Results&&a.finish==11&&Get<RenderTexture>("classPhoto").IsCreated(),"return to live postcard");
+        Call("ToCover");yield return null;
+        Check(!Get<RenderTexture>("classPhoto").IsCreated(),"after album release camera");
+    }
+    public static void AlbumFilm(){Begin("AlbumFilm");}
+    static void AlbumShot(){
+        int n=written;
+        var p=Get<NegativePuzzle>("puzzle");
+        if(n==43)Call("OpenAlbum");
+        if(n==98)Call("AlbumConfirm");
+        if(n==142||n==181)Call("AlbumAlternate");
+        if(n>=190&&n<470){
+            if((n-190)%20==0)PointAt(NextPiece(p));
+            if((n-190)%20==9)Call("AlbumConfirm");
+        }
+        if(n==474)Check(p.Done&&p.Moves==7&&Get<int>("records")==16384,"solo unlock");
+        Record("SunshineEscape-Yearbook",578,true);
     }
     static void WalkToColor(int side,bool letter){
         if(letter){
@@ -222,10 +344,11 @@ public static class SunCourt{
             Check(a.finish==ending && Get<CampusCast>("graduate").gameObject.activeSelf==(ending!=13),"photo ending "+ending);
             yield return null;Snap("Photo"+ending);
             if(extra)SavePrint();
+            Check(Get<bool>("keptPrint"),"local print stored "+ending);
             Call("RestartRound");
             Check(a.Photo&&Get<int>("takeCount")==0&&Get<Transform[]>("notices")[0].gameObject.activeSelf,"replay after photo");
         }
-        Check((Get<int>("records")&16383)==16383,"all fourteen endings");
+        Check((Get<int>("records")&16383)==16383,"first fourteen endings");
         a.Pause();Call("ToCover");yield return null;
         Check(!a.Photo&&!Get<Transform>("studio").gameObject.activeSelf&&!Get<RenderTexture>("classPhoto").IsCreated(),"studio released");
         a.BeginNight();yield return null;Check(a.Night&&!a.Photo,"return to dorm");
@@ -589,7 +712,9 @@ public static class SunCourt{
             ShaderUtil.allowAsyncCompilation=false;
             rt=new RenderTexture(1440,900,24,RenderTextureFormat.ARGB32);rt.antiAliasing=2;a.cam.targetTexture=rt;
         }
+        if(mode=="Negative"){ShootNegative();return;}
         if(mode=="Film"){Shot();return;}
+        if(mode=="AlbumFilm"){AlbumShot();return;}
         if(mode=="PhotoFilm"){PhotoShot();return;}
         if(mode=="NightFilm"){NightShot();return;}
         if(mode=="LunchFilm"){LunchShot();return;}
