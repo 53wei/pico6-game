@@ -26,7 +26,13 @@ figure{margin:0}
 #isle .scene{background:#213945;outline:2px solid #a5e2cb55;outline-offset:-2px}
 .scene img{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);user-select:none;pointer-events:none}
 #isle img{height:127%;clip-path:inset(13.2% 0 15% 0)}
-#campus img{height:100%;width:100%;object-fit:cover;object-position:45% 42%}
+#campus .scene{display:grid;place-items:center;background-color:#f7cc79;background-image:linear-gradient(#bd85343d 1px,transparent 1px),linear-gradient(90deg,#bd85343d 1px,transparent 1px);background-size:24px 24px;container-type:size}
+#campus .print{width:91%;width:min(91%,143cqh);position:relative;transform:rotate(-2.5deg);padding:1.5% 1.5% 2.6%;background:var(--paper);box-shadow:2px 7px 0 #8d561c47;overflow:visible}
+#campus .print::before,#campus .print::after{content:"";display:block;width:17%;height:7%;background:#ffeb9fda;position:absolute;left:7%;top:-3%;transform:rotate(-7deg);z-index:1}
+#campus .print::after{left:auto;right:7%;transform:rotate(9deg)}
+#campus .print img{position:static;width:100%;height:auto;transform:none}
+#campus:is(:hover,:focus-visible) .print{transform:rotate(0deg) scale(1.02)}
+@media(prefers-reduced-motion:no-preference){#campus .print{transition:transform .2s ease}}
 .stars{position:absolute;inset:0;width:100%;height:100%;color:#f6d88a}
 figcaption{padding:clamp(21px,2.2vw,34px) clamp(17px,2.3vw,32px);gap:10px;position:relative}
 h2{font-size:clamp(21px,2.3vw,34px);font-weight:900;margin:0;line-height:1.35;letter-spacing:-.035em}
@@ -70,8 +76,8 @@ dialog button{margin:22px 0 0 auto}
 </figure></a>
 <a id="campus" href="campus/index.html" aria-keyshortcuts="2">
 <figure>
-<div class="scene"><img src="campus.png" alt="猫宿管和橘学委之间，多了一位戴着 07 号牌的同学"></div>
-<figcaption><div><h2>向着阳光的盛大逃亡</h2><p>六个人的寝室，怎么响了七声「到」？</p></div><span class="play" aria-label="开始校园篇"><svg viewBox="0 0 28 30" aria-hidden="true"><path d="M6 2 27 15 6 28Z" fill="currentColor"/></svg></span></figcaption>
+<div class="scene"><div class="print"><img src="campus.png" alt="向阳大学操场上，三个时刻的自己同框毕业"></div></div>
+<figcaption><div><h2>向着阳光的盛大逃亡</h2><p>快门还有七秒，和过去的自己拍张照。</p></div><span class="play" aria-label="开始校园篇"><svg viewBox="0 0 28 30" aria-hidden="true"><path d="M6 2 27 15 6 28Z" fill="currentColor"/></svg></span></figcaption>
 </figure></a>
 </main>
 <footer><span>按 <kbd>1</kbd> 去木屋岛　按 <kbd>2</kbd> 去向阳大学</span><span>头显玩家请先选游戏，再点「进入 VR」</span></footer>
@@ -83,7 +89,7 @@ dialog button{margin:22px 0 0 auto}
 <li>在装有 ADB 的电脑终端运行 <code>adb devices</code>，确认只有目标头显处于 <code>device</code> 状态，再运行<br><code>adb reverse tcp:8096 tcp:8096</code></li>
 <li>在头显浏览器中打开 <code>http://localhost:8096/</code>，选游戏。加载完成后点「进入 VR」。此功能需要支持 WebXR 沉浸模式的浏览器。</li>
 </ol>
-<p>木屋岛用右扳机拖云，按 A 也能推进任务。校园篇按 A 开始白天，按 Y 进入熄灯查寝。左摇杆移动，右扳机互动。</p>
+<p>木屋岛用右扳机拖云，按 A 也能推进任务。校园篇按左扳机拍毕业照，A 开始白天，Y 进入熄灯查寝。左摇杆移动，右扳机互动。</p>
 <p>切换游戏前先退出 VR，再点「返回大厅」。</p>
 <form method="dialog"><button>知道了</button></form>
 </dialog>

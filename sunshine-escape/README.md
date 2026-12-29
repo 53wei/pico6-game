@@ -4,9 +4,27 @@
 
 校园篇试玩版 · 单人第一人称 · 简体中文
 
-![猫宿管、橘学委和第七位同学的游戏内合影](Docs/DormCover.png)
+![向阳大学的操场合影台](Docs/Studio.png)
 
 [头显操作与部署](PICO.md) · [已验证的玩法和设备范围](Verification.md) · [字体授权](Font-License.txt)
+
+## 七秒毕业照
+
+毕业照还空着三个位置，摄影师却只等来一个你。在首页按 **G** 或 **左扳机** 进入操场。一个人就能玩。
+
+1. 跑到蓝圈或红圈，按 **E** 或右扳机留影。你会回到起点，刚才的自己会沿原路跑过去，最后站在圈里。每段走位最多保留最近七秒，准备时间不限。
+2. 去另一侧再留一次影。按 **Tab** 或手柄 **X** 可以选择挥手、歪头或欢呼。两段走位的姿势分别保存。
+3. 两个自己到齐后才开始倒数七秒。站进金圈，等快门自动拍摄，或在金圈内互动提前拍。留在镜头外也有自己的结局。
+
+按 **F** 或右握把回起点，已经录好的路线会重新播放。按 **Q** 或 **Y** 撤销最近一段。走位与本局的合影只保留在内存中，照片由游戏内三脚架相机拍摄。结局编号会存进本地档案。
+
+<details>
+<summary>给没收到邀请函的同学留个位置（含隐藏结局提示）</summary>
+
+左右各有一架纸飞机。经过飞机，七秒内到同色圆圈留影，让回放中的自己也经过它。两段录好后，先回头去三脚架前找金色纸飞机。三架集齐后回到金圈，听见快门再离开。
+
+![游戏内相机拍下的七人毕业照](Docs/ClassPhoto.png)
+</details>
 
 ## 熄灯查寝
 
@@ -20,7 +38,7 @@
 
 ![熄灯后的走廊和巡逻中的猫宿管](Docs/Patrol.png)
 
-前两次被抓会送回 103，已办完的事不用重做。第三次被抓或超时会结算。夜间有三个结局，和白天八个结局一起存进档案。旧档案的编号保持不变，白天最快纪录单独计算。
+前两次被抓会送回 103，已办完的事不用重做。第三次被抓或超时会结算。白天八个结局、夜间三个结局、毕业照三个结局，共十四个。旧档案的编号保持不变，白天最快纪录单独计算。
 
 ## 开学第一天
 
@@ -34,7 +52,7 @@
 
 按回车进入限时模式。向前走两步，瞄准蓝色讲台按 E 领表。看左上角目标和顶部方向提示，房间的门在讲台对面。出教室后往左走，隔壁是教务处，再往前是广播室。领取后可用 Tab 切换路线。切到广播路线，进广播室对着话筒互动，红线进入绿区时按两次互动键，每次对准各自的绿区。放学铃一响，同学们会向北门集合。跟着他们穿过闸杆就能结算。
 
-首页按 Tab 开启自由课间。没有倒计时，精神耗完会恢复。自由课间也能解锁社团章，白天和夜间限时挑战都会保存结局。Windows 和浏览器的存档分别保存在本地。
+首页按 Tab 开启自由课间。没有倒计时，精神耗完会恢复。自由课间也能解锁社团章，白天限时挑战、夜间查寝和毕业照都会保存结局。Windows 和浏览器的存档分别保存在本地。
 
 | 动作 | 键鼠 | VR 手柄 |
 | --- | --- | --- |
@@ -45,6 +63,10 @@
 | 出击、投掷 | 右键或 F | 右握把 |
 | 发动物品效果 | Q | Y |
 | 切换路线、首页自由课间、暂停页回首页 | Tab | X |
+| 首页进入七秒毕业照 | G | 左扳机 |
+| 合影时留影或提前拍照 | E 或左键 | 右扳机或 A |
+| 合影时切换姿势 | Tab | X |
+| 合影时回到起点、撤回一段 | F、Q | 右握把、Y |
 | 首页进入熄灯查寝 | N | 左手柄 Y |
 | 夜间开关手电 | Q | 左手柄 Y |
 | 夜间遥控闹钟 | F 或鼠标右键 | 右握把 |
@@ -85,7 +107,7 @@
 
 ## 工程说明
 
-- Assets/Sun/Scripts 下的 SunGame 控制一局游戏和输入，CampusRoute 负责交互与通关条件。Crowd、Playthings、Clubs 分别管理角色、道具和挑战。DormHall 生成公寓，NightShift 负责查寝、闹钟和夜间结局。FoodCourt 构建食堂，LunchOrder 负责餐单、餐盘和加餐事件。CampusCast、School、CampusYard、Art、Props 在运行时生成美术资源，Interface 生成界面，Sfx 合成 19 种短音效。
+- Assets/Sun/Scripts 下的 SunGame 控制一局游戏和输入，CampusRoute 负责交互与通关条件。Crowd、Playthings、Clubs 分别管理角色、道具和挑战。PhotoStage 生成合影台，EchoTake 记录和重放轨迹，Graduation 管理合影和结局。DormHall 生成公寓，NightShift 负责查寝、闹钟和夜间结局。FoodCourt 构建食堂，LunchOrder 负责餐单、餐盘和加餐事件。CampusCast、School、CampusYard、Art、Props 在运行时生成美术资源，Interface 生成界面，Sfx 合成 19 种短音效。
 - 菜单 Sunshine → Build Windows 或 Build WebXR 输出到工程同级的 SunBuild 目录。网页需 WebGL Build Support。本地服务器源码位于 [Tools/WebXR](Tools/WebXR/README.md)。可使用 WebXR 试玩包里的启动器，或从源码编译并放到 index.html 旁。
-- 编辑器批处理测试入口为 SunEscape.Editor.SunCourt.Verify，夜间演示录制入口为 SunEscape.Editor.SunCourt.NightFilm，食堂演示录制入口为 SunEscape.Editor.SunCourt.LunchFilm，原版演示保留在 SunEscape.Editor.SunCourt.Film。均需图形设备，使用 -batchmode -projectPath 和 -executeMethod，不加 -quit 或 -nographics。测试结束后编辑器自行退出，图像或无声视频输出到工程同级的 SunChecks。
+- 编辑器批处理测试入口为 SunEscape.Editor.SunCourt.Verify，毕业照演示录制入口为 SunEscape.Editor.SunCourt.PhotoFilm，夜间演示录制入口为 SunEscape.Editor.SunCourt.NightFilm，食堂演示录制入口为 SunEscape.Editor.SunCourt.LunchFilm，原版演示保留在 SunEscape.Editor.SunCourt.Film。均需图形设备，使用 -batchmode -projectPath 和 -executeMethod，不加 -quit 或 -nographics。测试结束后编辑器自行退出，图像或无声视频输出到工程同级的 SunChecks。
 - 本作采用原创的低多边形角色造型和校园台词。中文字体为 Noto Sans SC Bold，随附 Font-License.txt。项目没有联网账号、支付或上传功能。

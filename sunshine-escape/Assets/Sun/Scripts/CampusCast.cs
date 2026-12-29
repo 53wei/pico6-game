@@ -5,18 +5,18 @@ using UnityEngine;
 namespace SunEscape
 {
     // Centimetres in the sculpting code. All generated meshes and transforms are in metres.
-    // Each rigid part is one mesh, with a single swatch atlas shared by all six characters.
+    // Each rigid part is one mesh, with a single swatch atlas shared by all characters.
     public sealed class CampusCast : MonoBehaviour
     {
         const int Ink=0x201e32, Eye=0x171526, Cream=0xfff4dc, Snow=0xfffdf7, Honey=0xffbc37,
             Tangerine=0xf68128, Rust=0xb94c22, Pink=0xff9990, Coral=0xe83b45, Wine=0x721e31,
             Cobalt=0x3058aa, Navy=0x25395f, Denim=0x3c5773, Aqua=0x79d6df, Sky=0x64acf8,
             Mint=0xa6ecbd, Pine=0x19545c, Jade=0x22a384, Leaf=0x78bb43, Lilac=0xb5a6dc;
-        static readonly int[] Jackets={Navy,Cobalt,Coral,Honey,Jade,Denim};
-        static readonly int[] Skin={Tangerine,0x9b9dc0,Cream,0xf6811e,Pine,0x9cacc1};
-        static readonly int[] Pants={Ink,Navy,Ink,0x853b35,0x2b545d,Navy};
-        static readonly int[] Soles={Ink,Cobalt,Coral,0x814f40,0x27454b,Ink};
-        static readonly Mesh[,] Parts=new Mesh[6,7];
+        static readonly int[] Jackets={Navy,Cobalt,Coral,Honey,Jade,Denim,Cobalt};
+        static readonly int[] Skin={Tangerine,0x9b9dc0,Cream,0xf6811e,Pine,0x9cacc1,0xFBC48D};
+        static readonly int[] Pants={Ink,Navy,Ink,0x853b35,0x2b545d,Navy,Navy};
+        static readonly int[] Soles={Ink,Cobalt,Coral,0x814f40,0x27454b,Ink,Cobalt};
+        static readonly Mesh[,] Parts=new Mesh[7,7];
         static readonly Dictionary<int,Vector2> Swatches=new Dictionary<int,Vector2>();
         static Texture2D atlas;
         static Material shared;
@@ -65,7 +65,7 @@ namespace SunEscape
             var go=new GameObject("CampusCast_"+type);
             go.transform.SetParent(parent,false);
             var npc=go.AddComponent<CampusCast>();
-            npc.kind=Mathf.Clamp(type,0,5);
+            npc.kind=Mathf.Clamp(type,0,6);
             npc.phase=Mathf.Repeat(go.GetInstanceID()*.217f,6.28f);
             npc.Build();
             npc.Pose(0,0,0,0);
@@ -128,6 +128,25 @@ namespace SunEscape
                     side*(7+2*nod+14*action+47*jump));
                 leg[i].localRotation=Quaternion.Euler(-swing*29+side*jump*21,side*6,side*jump*12);
                 leg[i].localPosition=V(.13f*side,Mathf.Max(0,-Mathf.Cos(stride)*side)*.045f*walk,0);
+            }
+        }
+
+        public void PoseForPicture(int pose,float time)
+        {
+            Pose(0,pose==0?.96f:0,0,time);
+            if(pose==1){
+                head.localRotation=Quaternion.Euler(-7,4,16);
+                body.localRotation=Quaternion.Euler(0,-6,10);
+                arm[0].localRotation=Quaternion.Euler(-12,0,-60);
+                arm[1].localRotation=Quaternion.Euler(-15,0,66);
+            }
+            if(pose==2){
+                head.localRotation=Quaternion.Euler(-8,0,-6);
+                for(int i=0;i<2;i++){
+                    int side=i*2-1;
+                    arm[i].localRotation=Quaternion.Euler(-15,0,side*141);
+                    leg[i].localRotation=Quaternion.Euler(12,0,side*21);
+                }
             }
         }
 
@@ -260,7 +279,7 @@ namespace SunEscape
                 b.Block(Sky,17,27,16.7f,2,2,.6f);
                 b.Block(Honey,0,-1,17,5,3,1);
             }
-            if(kind==1 || kind==3)
+            if(kind==1 || kind==3 || kind==6)
             {
                 b.Line(Cream,1.3f,V(0,2,17.2f),V(0,44,16));
                 for(int s=-1;s<2;s+=2)b.Line(Cream,2.5f,V(0,23,16),V(23*s,37,11));
@@ -310,7 +329,25 @@ namespace SunEscape
                 case 3: Orange(b);break;
                 case 4: Pack(b);break;
                 case 5: Goose(b);break;
+                case 6: Graduate(b);break;
             }
+        }
+
+        static void Graduate(Clay b)
+        {
+            // A folded paper mask, mortarboard and tassel. All three time copies share this face.
+            b.Rings(0xFFDA9D,V(0,0,0),.30f,16,V(1,29,24),V(5,34,29),
+                V(52,34,29),V(57,30,24));
+            for(int s=-1;s<=1;s+=2){
+                b.Block(Pink,s*22,23,28,9,3.8f,1.5f);
+                b.Line(Rust,1.35f,V(s*9,45,29),V(s*18,46,28));
+            }
+            b.Line(Wine,1.65f,V(-7,23,29.4f),V(-3,19,29.6f),V(3,19,29.6f),V(7,23,29.4f));
+            b.Rod(Navy,V(0,53,0),V(0,65,0),33,30,12);
+            b.Rod(Ink,V(0,64,0),V(0,68,0),54,54,4);
+            b.Line(Honey,1.6f,V(0,69,0),V(38,69,13),V(38,47,13));
+            b.Rod(Honey,V(38,48,13),V(38,35,13),2,4,8);
+            b.Puff(Coral,38,48,13,3,3,3);
         }
 
         static void Cat(Clay b)

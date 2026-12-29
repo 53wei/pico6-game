@@ -16,7 +16,7 @@ namespace SunEscape
     public float timeLeft,heat; public int lives,rings,route;
     float pitch,vertical,stride,stepClock,attackClock,flash,damageWait,toastTime,miniTime,fireTimer,slowTimer,shieldTimer,rumour,zoom;
     int mini,success,throws,hits,meet,records;
-    bool xrUse,xrAttack,xrNext,xrPause,xrExtra,snapReady=true,wasVR,free,muted;
+    bool xrPhoto,xrUse,xrAttack,xrNext,xrPause,xrExtra,snapReady=true,wasVR,free,muted;
     string message;
     public Camera cam;
     public CharacterController player;
@@ -27,7 +27,8 @@ namespace SunEscape
     readonly Vector3[] race={V(3.4f,.05f,-3),V(13.6f,.05f,-13.1f),V(24.2f,.05f,-2),V(20.6f,.05f,11.6f),V(4.4f,.05f,8.8f)};
     readonly string[] routeNames={"教务处  /  盖章离校","广播室  /  提前放学","操场  /  阳光跑","食堂  /  外卖离校"};
     public readonly string[] titles={"合法早退","全员被自愿放学","逃跑也算阳光跑","校门口的传说","留校先进个人","自愿参加晚自习","外卖员免签","全校加餐",
-        "翻窗优等生","六人寝的第七声到","查寝全勤奖"};
+        "翻窗优等生","六人寝的第七声到","查寝全勤奖",
+        "同一天毕业了三次","第七张笑脸","摄影师缺席"};
     readonly string[] epilogues={
         "你用整整一张纸，证明了自己有资格出去晒太阳。\n明天请带上这份证明的复印件。",
         "一声下课铃，三千人准时消失。\n学校决定表彰你大幅降低了晚自习用电量。",
@@ -39,7 +40,10 @@ namespace SunEscape
         "食堂说免费续饭，全校第一个到的是门卫。\n次日校规新增一条，门卫请自带饭盒。",
         "你翻出一楼的窗户，创造了学校的跳高纪录。\n第二天，体育部来宿舍挑人，带走了你的枕头。",
         "点名册上只有六个人，第七声「到」却跟你出了校门。\n第二天，你的空床上多了一张盖好章的离校单。",
-        "宿管说，今晚每次查寝都能看见你。\n你获得了全勤奖。奖品是一只更响的闹钟。"};
+        "宿管说，今晚每次查寝都能看见你。\n你获得了全勤奖。奖品是一只更响的闹钟。",
+        "照片上有三个你。教务处认定你修满了三份学分。\n毕业证只有一张，学费倒是按三份收的。",
+        "三架纸飞机拼出一张从没发出去的邀请函。\n这次冲洗出来的照片上，07 也在笑。",
+        "帮所有人拍完毕业照，你才想起快门已经按下。\n明年照片背面多了一行小字，摄影也是到场。"};
     Vector3 Here=>player.transform.position;
     Vector3 exit=V(-3,.1f,31.4f);
     float dt=>Mathf.Min(.05f,Time.deltaTime);
@@ -88,7 +92,7 @@ namespace SunEscape
         if(!VR){head.localPosition=V(0,1.63f,0);head.localRotation=Quaternion.identity;}
     }
     void Cover(){
-        EndNight();phase=Phase.Cover;mini=0;
+        CloseStudio();EndNight();phase=Phase.Cover;mini=0;
         Warp(V(7.5f,.08f,3.3f),-61);
         if(!VR)head.localPosition=V(0,1.05f,0);
         cam.fieldOfView=Mathf.Max(45f,2*Mathf.Atan(.685f/Mathf.Max(.65f,cam.aspect))*Mathf.Rad2Deg);
@@ -102,7 +106,7 @@ namespace SunEscape
         Cursor.visible=!locked&&!VR;
     }
     public void Begin(bool explore=false){
-        EndNight();free=explore;form=seal=radio=running=false;
+        CloseStudio();EndNight();free=explore;form=seal=radio=running=false;
         lives=3;timeLeft=300;heat=damageWait=flash=fireTimer=slowTimer=shieldTimer=rumour=attackClock=zoom=0;
         route=0;mini=success=throws=meet=rings=hits=0;finish=-1;stride=stepClock=0;
         held=null;gateOpen=0;ResetItems();ResetCrowd();ResetLunch();
@@ -111,6 +115,11 @@ namespace SunEscape
         phase=Phase.Running;Lock(true);ui.ShowScreen();audioFx.Play("start");
         Say(explore?"自由课间  /  不限时试玩，不计入结局档案。":"广播  /  全员自愿参加阳光跑，缺席按旷课处理。",4);
         TickRoute(0);FindFocus();UpdateUI();
+    }
+    void RestartRound(){
+        if(Photo)BeginPhoto();
+        else if(Night)BeginNight();
+        else Begin(free);
     }
     void OnApplicationFocus(bool focus){if(!focus && phase==Phase.Running && !VR && !Application.isBatchMode)Pause();}
     public void Pause(){
@@ -121,7 +130,7 @@ namespace SunEscape
         }
         ui.ShowScreen();
     }
-    void OnDestroy(){Physics.simulationMode=SimulationMode.FixedUpdate;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
+    void OnDestroy(){if(classPhoto){classPhoto.Release();Destroy(classPhoto);}Physics.simulationMode=SimulationMode.FixedUpdate;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
     void ToCover(){
         Physics.simulationMode=SimulationMode.FixedUpdate;
         if(held!=null)Release(false);
@@ -131,7 +140,7 @@ namespace SunEscape
         muted=!muted;audioFx.Mute(muted);audioFx.Play("click");
         PlayerPrefs.SetInt("sun.mute",muted?1:0);PlayerPrefs.Save();
     }
-    static bool Escaped(int outcome)=>outcome<4 || outcome==6 || outcome==7 || outcome==8 || outcome==9;
+    static bool Escaped(int outcome)=>outcome<4 || outcome==6 || outcome==7 || outcome==8 || outcome==9 || outcome==11 || outcome==12;
     void Finish(int outcome){
         if(phase!=Phase.Running)return;
         phase=Phase.Results;finish=outcome;mini=0;Lock(false);
@@ -139,7 +148,7 @@ namespace SunEscape
             records|=1<<finish;
             if(!Application.isBatchMode)PlayerPrefs.SetInt("sun.ends",records);
             int seconds=Mathf.CeilToInt(300-timeLeft);
-            if(!Night && !Application.isBatchMode && Escaped(finish) && seconds<PlayerPrefs.GetInt("sun.best",999))PlayerPrefs.SetInt("sun.best",seconds);
+            if(!Photo && !Night && !Application.isBatchMode && Escaped(finish) && seconds<PlayerPrefs.GetInt("sun.best",999))PlayerPrefs.SetInt("sun.best",seconds);
             PlayerPrefs.Save();
         }
         audioFx.Play(Escaped(outcome)?"win":"loss");ui.ShowScreen();
@@ -160,6 +169,7 @@ namespace SunEscape
         bool next=Edge(SunXR.X,ref xrNext)||Key(KeyCode.Tab);
         bool pause=Edge(SunXR.B,ref xrPause)||Key(KeyCode.Escape)||Key(KeyCode.P);
         bool extra=Edge(SunXR.Y,ref xrExtra)||Key(KeyCode.Q);
+        bool photoKey=Edge(SunXR.LeftTrigger,ref xrPhoto)||Key(KeyCode.G);
         if(Key(KeyCode.M))SetSound();
         if(phase!=Phase.Running){
             if(phase==Phase.Cover){
@@ -169,7 +179,7 @@ namespace SunEscape
                     a.Pose(0,.12f+Mathf.Max(0,Mathf.Sin(tick*1.7f))*.74f,0,tick);i++;
                 }
             }
-            ui.Menu(use||Key(KeyCode.Space),next,pause,Key(KeyCode.N)||(VR&&extra));
+            ui.Menu(use||Key(KeyCode.Space),next,pause,Key(KeyCode.N)||(VR&&extra),photoKey);
             return;
         }
         if(pause){
@@ -179,6 +189,7 @@ namespace SunEscape
         if(!VR && !Application.isBatchMode && Input.GetMouseButtonDown(0)&&Cursor.lockState!=CursorLockMode.Locked){Lock(true);return;}
         use|=Input.GetMouseButtonDown(0);
         if(Night){TickNight(use,alt,extra);return;}
+        if(Photo){TickPhoto(use,alt,extra,next);return;}
         if(!free)timeLeft=Mathf.Max(0,timeLeft-Time.deltaTime);
         if(timeLeft<=0 && !free){Finish(5);return;}
         attackClock-=dt;flash-=dt;damageWait-=dt;toastTime-=dt;slowTimer-=dt;shieldTimer-=dt;rumour-=dt;fireTimer-=dt;zoom-=dt;

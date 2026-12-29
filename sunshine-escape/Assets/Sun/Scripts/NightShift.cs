@@ -87,20 +87,19 @@ namespace SunEscape
         RenderSettings.sun.color=daySun;RenderSettings.sun.intensity=dayIntensity;
         RenderSettings.ambientLight=dayAmbient;RenderSettings.fogColor=dayFog;
         RenderSettings.fogStartDistance=fogNear;RenderSettings.fogEndDistance=fogFar;
-        cam.clearFlags=dayFlags;cam.backgroundColor=daySky;
+        SunXR.SetBackground(cam,dayFlags,daySky);
     }
-    void RestartRound(){if(Night)BeginNight();else Begin(free);}
     public void BeginNight(){
         Begin(false);
         Night=true;timeLeft=Curfew;CrowdVisible(false);
         daySun=RenderSettings.sun.color;dayIntensity=RenderSettings.sun.intensity;
         dayAmbient=RenderSettings.ambientLight;dayFog=RenderSettings.fogColor;
         fogNear=RenderSettings.fogStartDistance;fogFar=RenderSettings.fogEndDistance;
-        dayFlags=cam.clearFlags;daySky=cam.backgroundColor;
+        dayFlags=SunXR.SceneClear(cam);daySky=cam.backgroundColor;
         RenderSettings.sun.color=Ink("83AFFF");RenderSettings.sun.intensity=.38f;
         RenderSettings.ambientLight=Ink("687DAF");RenderSettings.fogColor=Ink("243464");
         RenderSettings.fogStartDistance=5;RenderSettings.fogEndDistance=42;
-        cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Ink("15264E");
+        SunXR.SetBackground(cam,CameraClearFlags.SolidColor,Ink("15264E"));
         nightRoot.gameObject.SetActive(true);
         tucked=readList=answered=borrowed=outside=seen=false;
         dummy.gameObject.SetActive(false);ghost.gameObject.SetActive(false);

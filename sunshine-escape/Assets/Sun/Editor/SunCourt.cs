@@ -29,7 +29,7 @@ public static class SunCourt{
             if(delta.magnitude<.105f)return;
             p.rotation=Quaternion.LookRotation(delta);
             a.Walk(delta.normalized,4f,.04f);
-            Physics.SyncTransforms();Call(a.Night?"NightGuide":"TickRoute",.04f);
+            Physics.SyncTransforms();Call(a.Photo?"AdvanceShot":a.Night?"NightGuide":"TickRoute",.04f);
             if(a.phase==SunGame.Phase.Results)return;
         }
         throw new Exception("SUN path blocked "+p.position+" to "+target);
@@ -131,7 +131,105 @@ public static class SunCourt{
         Check(a.phase==SunGame.Phase.Cover,"menu after replay");
         var lunches=LunchChecks();while(lunches.MoveNext())yield return lunches.Current;
         var night=NightChecks();while(night.MoveNext())yield return night.Current;
+        var photo=PhotoChecks();while(photo.MoveNext())yield return photo.Current;
         Debug.Log("SUN TESTS PASSED");
+    }
+    static void WalkToColor(int side,bool letter){
+        if(letter){
+            Vector3 mail=PhotoStage.Mail[side];Walk(mail.x,mail.z);
+            Check(!Get<Transform[]>("airplanes")[side].gameObject.activeSelf,"plane collected "+side);
+        }
+        var p=PhotoStage.Spots[side];Walk(p.x,p.z);Call("SaveStand");
+        Check(Get<EchoTake[]>("tracks")[side].Saved,"saved pad "+side);
+    }
+    static void SavePrint(){
+        var image=Get<RenderTexture>("classPhoto");
+        Check(image.IsCreated()&&image.width==1280&&image.height==720,"tripod output");
+        var old=RenderTexture.active;
+        RenderTexture.active=image;
+        var t=new Texture2D(image.width,image.height,TextureFormat.RGB24,false);
+        t.ReadPixels(new Rect(0,0,t.width,t.height),0,0);t.Apply();
+        RenderTexture.active=old;
+        var colors=t.GetPixels32();
+        Check(colors.Count(c=>c.r>130&&c.r>c.b*1.35f)>3000&&colors.Count(c=>c.g>70&&c.g>c.r*1.22f)>3000,"class picture is rendered in color");
+        File.WriteAllBytes(Path.Combine(dest,"ClassPhoto.png"),t.EncodeToPNG());
+        UnityEngine.Object.Destroy(t);
+    }
+    static System.Collections.IEnumerator PhotoChecks(){
+        var take=new EchoTake();take.Reset(Vector3.zero,350);
+        take.Append(.04f,V(.04f,0),10);
+        Check(Mathf.Abs(Mathf.DeltaAngle(take.At(.02f).yaw,0))<.03f,"heading crosses north");
+        for(int i=0;i<3;i++){
+            int rate=new[]{25,72,120}[i];
+            take.Reset(V(0,0),0);
+            for(int j=1;j<=rate*19;j++)take.Append(1f/rate,V(j/(float)rate,0),0);
+            Check(Mathf.Abs(take.Duration-7)<.001f && Mathf.Abs(take.At(0).point.x-12)<.003f &&
+                Mathf.Abs(take.At(2.32f).point.x-14.32f)<.003f && take.At(10).point.x==19,"seven-second window at "+rate);
+        }
+        var saved=new EchoTake();saved.Save(take);take.Reset(V(9,9),0);
+        Check(saved.Saved && saved.At(9).point.x==19 && !take.Saved,"recordings do not alias");
+        int previousMask=a.cam.cullingMask;
+        a.cam.cullingMask=0;
+        try{a.BeginPhoto();}
+        finally{a.cam.cullingMask=previousMask;}
+        var lens=Get<Camera>("tripod");
+        Check(!lens.enabled&&(lens.cullingMask&1)!=0&&(lens.cullingMask&(1<<5))==0,"independent lens during XR masking");
+        yield return null;
+        Check(a.Photo&&!a.Night&&Get<int>("takeCount")==0,"studio entry");Snap("Studio");
+        Call("SaveStand");Check(Get<int>("takeCount")==0,"reject recording outside a pad");
+        Call("ChangePose");WalkToColor(1,false);
+        Check(Get<int[]>("poses")[1]==1 && Get<int>("gesture")==2,"pose recorded and advanced");
+        Check(Get<int>("takeCount")==1,"right first");
+        float before=Get<float>("passTime");a.Pause();yield return null;yield return null;
+        Check(Get<float>("passTime")==before,"pause during walk replay");a.Pause();
+        WalkToColor(1,false);Check(Get<int>("takeCount")==1,"cannot overwrite occupied pad");
+        Call("RedoShot",false);Check(Get<int>("takeCount")==1,"restart keeps saved pose");
+        WalkToColor(0,false);Call("RedoShot",true);
+        Check(Get<int>("takeCount")==1&&Get<EchoTake[]>("tracks")[1].Saved&&!Get<EchoTake[]>("tracks")[0].Saved,"undo respects order");
+        Call("RedoShot",true);Call("RedoShot",true);
+        Check(Get<int>("takeCount")==0 && Get<int>("gesture")==1,"empty undo restores gesture");
+        Walk(PhotoStage.Mail[0].x,PhotoStage.Mail[0].z);
+        for(int j=0;j<200;j++)Call("AdvanceShot",.04f);
+        Walk(10.6f,4.45f);
+        for(int j=0;j<200;j++)Call("AdvanceShot",.04f);
+        Call("SaveStand");
+        Check(Get<int>("mailCount")==0,"expired pickup excluded");
+        for(int j=0;j<181;j++)Call("AdvanceShot",.04f);
+        Check(Get<int>("mailCount")==0&&Get<int>("posed")==1,"only the last seven seconds were replayed");
+        for(int ending=11;ending<=13;ending++){
+            a.BeginPhoto();yield return null;
+            bool extra=ending==12;
+            WalkToColor(0,extra);WalkToColor(1,extra);
+            Check(Get<int>("takeCount")==2&&Get<int>("posed")==0,"two recordings ready");
+            Check(!Get<CampusCast[]>("doubles")[0].gameObject.activeSelf,"no first-person face overlap");
+            for(int j=0;j<32;j++)Call("AdvanceShot",.04f);
+            Look(0,-2);yield return null;
+            Check(Get<int>("posed")==0&&a.timeLeft==7,"shutter waits for both");
+            if(extra){
+                for(int j=0;j<21;j++)Call("AdvanceShot",.04f);
+                Look(0,-1);Snap("Replay");
+            }
+            if(extra)Walk(14,-6.16f);
+            for(int j=0;j<90;j++)Call("AdvanceShot",.04f);
+            Check(Get<int>("posed")==2&&a.timeLeft>0&&a.timeLeft<7,"timed shutter armed");
+            if(extra){
+                Check(Get<int>("mailCount")==3 && Get<Transform>("visitor").gameObject.activeSelf,"three letters invite 07");
+                Look(0,-2);yield return null;Snap("Reunion");
+            }
+            if(ending!=13)Walk(14,4.1f);
+            if(ending==11)Call("SaveStand");
+            else for(int j=0;j<200&&a.phase==SunGame.Phase.Running;j++)Call("AdvanceShot",.04f);
+            Check(a.finish==ending && Get<CampusCast>("graduate").gameObject.activeSelf==(ending!=13),"photo ending "+ending);
+            yield return null;Snap("Photo"+ending);
+            if(extra)SavePrint();
+            Call("RestartRound");
+            Check(a.Photo&&Get<int>("takeCount")==0&&Get<Transform[]>("notices")[0].gameObject.activeSelf,"replay after photo");
+        }
+        Check((Get<int>("records")&16383)==16383,"all fourteen endings");
+        a.Pause();Call("ToCover");yield return null;
+        Check(!a.Photo&&!Get<Transform>("studio").gameObject.activeSelf&&!Get<RenderTexture>("classPhoto").IsCreated(),"studio released");
+        a.BeginNight();yield return null;Check(a.Night&&!a.Photo,"return to dorm");
+        a.Begin();yield return null;Desk(-16);Check(a.form&&!a.Night&&!a.Photo,"day interaction restored");
     }
     static void NightAction(float x,float y,float z,string action){
         Aim(new Vector3(x,y,z));
@@ -347,6 +445,42 @@ public static class SunCourt{
         if(n==758)Check(a.finish==1,"film exit");
         Record("SunshineEscape",838,true);
     }
+    public static void PhotoFilm(){Begin("PhotoFilm");}
+    static void PhotoShot(){
+        if(frame<7)return;
+        int n=written;
+        // Play at 30 Hz. Only walking and camera aim are scripted, the game records the takes itself.
+        if(n==0)a.BeginPhoto();
+        void MoveTo(Vector3 p){
+            var v=SunGame.Flat(p-a.player.transform.position);
+            if(v.magnitude>.12f)a.Walk(v.normalized,3.65f,1f/30);
+        }
+        if(n<45)Look(0,-3);
+        if(n>=45&&n<345){
+            int side=n<195?0:1;
+            int i=(n-45)%150;
+            float turn=side==0?-1:1;
+            if(i<70){
+                Look(turn*Mathf.SmoothStep(0,38,Mathf.Min(1,i/16f)),7);
+                MoveTo(PhotoStage.Mail[side]);
+            }else{
+                Look(turn*Mathf.SmoothStep(38,-29,Mathf.Min(1,(i-70)/22f)),12);
+                if(i<119)MoveTo(PhotoStage.Spots[side]);
+            }
+            if(i==149){Call("SaveStand");Check(Get<int>("takeCount")==side+1,"film recording "+side);}
+        }
+        if(n>=345&&n<448){
+            Look(0,-3);
+            if(n<366)MoveTo(PhotoStage.Mail[2]);
+        }
+        if(n>=448&&n<556){
+            Look(0,-3);
+            MoveTo(PhotoStage.Spots[2]);
+        }
+        if(n==572)Call("SaveStand");
+        if(n==590)Check(a.finish==12,"film seventh classmate");
+        Record("SunshineEscape-Photo",684,false);
+    }
     public static void NightFilm(){Begin("NightFilm");}
     static void NightShot(){
         if(frame<7)return;
@@ -414,14 +548,16 @@ public static class SunCourt{
                 frameRate=new MediaRational(30),includeAlpha=false,bitRateMode=VideoBitrateMode.High});
             pixels=new Texture2D(rt.width,rt.height,TextureFormat.RGBA32,false);
         }
-        if(a.phase==SunGame.Phase.Running){Call("FindFocus");Call(a.Night?"NightGuide":"TickRoute",0f);Call("UpdateUI");}
+        if(!a.Photo && a.phase==SunGame.Phase.Running){Call("FindFocus");Call(a.Night?"NightGuide":"TickRoute",0f);Call("UpdateUI");}
         Canvas.ForceUpdateCanvases();a.cam.Render();
         var old=RenderTexture.active;RenderTexture.active=rt;
         pixels.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);pixels.Apply();RenderTexture.active=old;
         if(!encoder.AddFrame(pixels))throw new Exception("Cannot record frame "+n);
         if(a.Night && new[]{40,124,166,206,282,370,455,535,604}.Contains(n))
             File.WriteAllBytes(Path.Combine(dest,"Night"+n+".png"),pixels.EncodeToPNG());
-        if(!a.Night && !stills && new[]{80,151,203,320,361,467,561,635}.Contains(n))
+        if(a.Photo && new[]{24,85,176,232,327,426,477,558,612}.Contains(n))
+            File.WriteAllBytes(Path.Combine(dest,"Grad"+n+".png"),pixels.EncodeToPNG());
+        if(!a.Photo && !a.Night && !stills && new[]{80,151,203,320,361,467,561,635}.Contains(n))
             File.WriteAllBytes(Path.Combine(dest,"Lunch"+n+".png"),pixels.EncodeToPNG());
         if(stills && new[]{85,176,251,348,463,566,719,788}.Contains(n))
             File.WriteAllBytes(Path.Combine(dest,"Scene"+n+".png"),pixels.EncodeToPNG());
@@ -454,6 +590,7 @@ public static class SunCourt{
             rt=new RenderTexture(1440,900,24,RenderTextureFormat.ARGB32);rt.antiAliasing=2;a.cam.targetTexture=rt;
         }
         if(mode=="Film"){Shot();return;}
+        if(mode=="PhotoFilm"){PhotoShot();return;}
         if(mode=="NightFilm"){NightShot();return;}
         if(mode=="LunchFilm"){LunchShot();return;}
         if(mode=="Verify"){

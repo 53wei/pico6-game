@@ -42,6 +42,34 @@ namespace SunEscape
             return root ? new Ray(root.TransformPoint(p), root.TransformDirection(d)) : new Ray(p,d);
         }
 
+        // The desktop view is blanked during immersive sessions. Keep the actual scene
+        // background on both eyes, including when a player changes modes inside XR.
+        public static CameraClearFlags SceneClear(Camera view)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (Active && rig && view == rig.main) return rig.desktopClear;
+#endif
+            return view.clearFlags;
+        }
+
+        public static void SetBackground(Camera view, CameraClearFlags clear, Color color)
+        {
+            view.backgroundColor = color;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (Active && rig && view == rig.main)
+            {
+                rig.desktopClear = clear;
+                foreach (Camera c in rig.eye)
+                {
+                    c.clearFlags = clear;
+                    c.backgroundColor = color;
+                }
+                return;
+            }
+#endif
+            view.clearFlags = clear;
+        }
+
         public static void Install(Camera head)
         {
             if (!head || (rig && rig.gameObject == head.gameObject)) return;
